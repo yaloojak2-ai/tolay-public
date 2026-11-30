@@ -72,5 +72,6 @@ window.USE_ID = {
   54: "primer_face_tight", 55: "sunscreen", 56: "eye_patch", 111: "eye_patch", 57: "hand_cream", 109: "serum", 110: "serum", 112: "skin_set",
   58: "hair_set", 59: "hair_set", 60: "hair_set", 61: "perfume", 63: "perfume", 64: "perfume", 62: "mist", 65: "mist",
   66: "minis", 67: "minis", 113: "blush_lip", 114: "minis", 68: "calendar", 115: "sponge", 116: "sponge", 117: "box", 118: "box", 119: "box", 120: "box",
+  202: "highlighter", 203: "highlighter", 204: "cream_stick", 205: "cream_stick", 206: "gloss", 207: "plumper", 208: "gloss", 209: "lip_oil", 210: "gloss", 211: "liner_lip", 212: "liquid_lip", 213: "hair_set", 214: "hair_set",
 };
 window.USE_CAT = { "البرايمر": "primer", "البشرة والبودرة": "foundation", "الخدود": "blush", "الماسكارا": "mascara", "ظلال العيون": "shadow", "الحواجب": "brow_pen", "الشفاه": "lipstick", "العناية بالبشرة": "serum", "العناية بالشعر": "hair_set", "العطور": "perfume", "الهدايا": "minis", "أدوات المكياج": "sponge", "صناديق المفاجآت": "box" };
