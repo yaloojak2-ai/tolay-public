@@ -55,6 +55,10 @@ window.USE = {
   calendar: ["افتحي باب واحد كل يوم بالترتيب.", "كل باب فيه منتج، واقرئي استعماله على العلبة.", "منيح كهدية أو مفاجأة يومية إلك."],
   sponge: ["بلّلي الإسفنجة بالمي لحتى تكبر، وبعدين اعصريها منيح لتصير رطبة بس.", "حطي الفاونديشن أو الكونسيلر على إيدك أو على الإسفنجة.", "طبطبي على الوجه، لا تمسحي، والرأس المدبّب لتحت العيون وحول الأنف.", "اغسليها بعد كل استعمال بصابون لطيف واتركيها تنشف بالهوا."],
   box: ["افتحي الصندوق واكتشفي المفاجآت.", "كل منتج بالصندوق إله طريقة استعمال، بتلاقيها بصفحته بالموقع أو على علبته."],
+  concealer: ["حطي نقاط صغيرة تحت العيون وعلى الأماكن اللي بدها تغطية.", "طبطبي بإصبعك أو بإسفنجة مبلولة لحتى يندمج، بدون فرك.", "زيدي طبقة رقيقة إذا بدك تغطية أكثر، وثبّتي ببودرة خفيفة."],
+  cream: ["بعد الغسول والسيروم، خدي كمية صغيرة.", "وزّعيها على الوجه والرقبة بحركات لفوق لحتى تتشرّب.", "استعمليها الصبح والمسا، والصبح بعدها واقي الشمس."],
+  shampoo: ["بلّلي شعرك منيح.", "حطي كمية صغيرة ودلّكي فروة الراس بأطراف أصابعك دقيقة أو اثنتين.", "اشطفي منيح، وبعده البلسم على الأطراف."],
+  brush: ["خدي كمية قليلة من المنتج بالفرشاة ونفضي الزيادة.", "حطيه وادمجيه بحركات دائرية خفيفة.", "اغسلي الفرشاة مرة بالأسبوع بصابون لطيف واتركيها تنشف بالهوا."],
 };
 window.USE_ID = {
   1: "primer", 2: "primer", 3: "primer_spf", 4: "primer", 5: "primer", 6: "primer_stick", 7: "primer_duo", 69: "primer", 70: "primer", 71: "primer",
@@ -73,5 +77,6 @@ window.USE_ID = {
   58: "hair_set", 59: "hair_set", 60: "hair_set", 61: "perfume", 63: "perfume", 64: "perfume", 62: "mist", 65: "mist",
   66: "minis", 67: "minis", 113: "blush_lip", 114: "minis", 68: "calendar", 115: "sponge", 116: "sponge", 117: "box", 118: "box", 119: "box", 120: "box",
   202: "highlighter", 203: "highlighter", 204: "cream_stick", 205: "cream_stick", 206: "gloss", 207: "plumper", 208: "gloss", 209: "lip_oil", 210: "gloss", 211: "liner_lip", 212: "liquid_lip", 213: "hair_set", 214: "hair_set",
+  215: "setting_spray", 216: "gloss", 217: "lip_oil", 218: "liquid_lip", 219: "liquid_lip", 220: "plumper", 221: "balm", 222: "lip_oil", 223: "lip_oil", 224: "liner_lip", 225: "lip_stain", 226: "lipstick", 227: "lipstick", 228: "lipstick", 229: "lip_oil", 230: "balm", 231: "lipstick", 232: "liquid_blush", 233: "foundation", 234: "loose_powder", 235: "foundation", 236: "setting_spray", 237: "setting_spray", 238: "concealer", 239: "cc", 240: "setting_spray", 241: "setting_spray", 242: "foundation", 243: "foundation", 244: "primer", 245: "setting_spray", 246: "concealer", 247: "bronzer", 248: "box", 249: "concealer", 250: "blush", 251: "blush", 252: "foundation", 253: "pressed_powder", 254: "pressed_powder", 255: "shadow", 256: "mascara", 257: "mascara", 258: "skin_set", 259: "serum", 260: "shampoo", 261: "cream", 262: "perfume", 263: "box", 264: "hair_set", 265: "serum", 266: "skin_set", 267: "lip_set", 268: "box", 269: "serum", 270: "brush", 271: "sponge",
 };
 window.USE_CAT = { "البرايمر": "primer", "البشرة والبودرة": "foundation", "الخدود": "blush", "الماسكارا": "mascara", "ظلال العيون": "shadow", "الحواجب": "brow_pen", "الشفاه": "lipstick", "العناية بالبشرة": "serum", "العناية بالشعر": "hair_set", "العطور": "perfume", "الهدايا": "minis", "أدوات المكياج": "sponge", "صناديق المفاجآت": "box" };
