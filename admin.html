@@ -241,8 +241,13 @@ tr.late td{background:#fff1f1}
     </div>
 
     <div class="panel" id="t-traders" hidden>
+      <h3>روابط دعوة لزبائن الجملة القدامى</h3>
+      <p class="hint">كل رابط بيفتح حساب جملة معتمد على طول، ومعه خصم إضافي على أسعار الجملة. ابعثه بس للزبون اللي بدك ياه.</p>
+      <div class="bar"><input id="ivPct" type="number" min="0" max="50" placeholder="الخصم %" dir="ltr" style="width:100px"><input id="ivNote" placeholder="لمين؟ (مثلاً: محل ريم - نابلس)" style="flex:1 1 180px"><input id="ivMax" type="number" min="1" placeholder="كم مرة ينستعمل (فاضي = مرة وحدة)" dir="ltr" style="width:220px"><button class="btn" type="button" id="ivAdd">+ رابط</button></div>
+      <div class="tbl"><table><thead><tr><th>الرابط</th><th>الخصم</th><th>لمين</th><th>استُعمل</th><th>شغّال</th></tr></thead><tbody id="ivRows"></tbody></table></div>
+      <h3 style="margin-top:22px">التجار</h3>
       <div class="tbl"><table>
-        <thead><tr><th>الاسم</th><th>المحل</th><th>الهاتف</th><th>المدينة</th><th>الإيميل</th><th>الحالة</th><th>المستوى (الشهر الماضي)</th><th></th></tr></thead>
+        <thead><tr><th>الاسم</th><th>المحل</th><th>الهاتف</th><th>المدينة</th><th>الإيميل</th><th>الحالة</th><th>المستوى (الشهر الماضي)</th><th>خصم خاص %</th><th></th></tr></thead>
         <tbody id="tRows"></tbody>
       </table></div>
     </div>
@@ -491,6 +496,7 @@ tr.late td{background:#fff1f1}
     <label>سعر الجملة<input name="w_price" type="number" step="0.01" min="0" dir="ltr"></label>
     <label>أقل كمية جملة<input name="w_min" type="number" min="1" dir="ltr"></label>
     <label>أزرار الكمية السريعة (جملة)<input name="w_presets" dir="ltr" placeholder="5,6,10,12"></label>
+    <label>سعر سيفورا $ (للطلب المسبق، جملة بس)<input name="sephora_usd" type="number" step="0.01" min="0" dir="ltr" placeholder="فاضي = مش ظاهر بسيفورا"></label>
     <label class="chk"><input type="checkbox" name="active"> ظاهر بالمتجر</label>
     <label class="chk"><input type="checkbox" name="featured"> مميّز (بأول الصفحة)</label>
     <div class="msg full" id="eMsg"></div>
@@ -571,7 +577,7 @@ async function loadAll() {
   const opts = C.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
   $("#pcat").innerHTML = `<option value="">كل الأقسام</option>` + opts;
   $("#eCat").innerHTML = opts;
-  drawP(); loadBD(); drawStock(); drawT(); drawC(); loadOrders(); loadSearches(); loadCoins(); loadBattles(); loadExtras(); loadMkt(); loadReviews(); loadOps();
+  drawP(); loadBD(); drawStock(); drawT(); drawC(); loadOrders(); loadSearches(); loadCoins(); loadBattles(); loadExtras(); loadInv(); loadMkt(); loadReviews(); loadOps();
   $("#rlProd").innerHTML = `<option value="">بدون منتج</option>` + P.map(p => `<option value="${p.id}">${esc(p.brand)} – ${esc(p.name)}</option>`).join("");
   (s.data || []).forEach(r => { const i = $("#cForm").elements[r.key]; if (i) i.value = r.value; });
   const have = new Set(P.map(p => (p.brand + "|" + p.name).toLowerCase()));
@@ -608,9 +614,9 @@ function drawO() {
   $("#oRows").innerHTML = list.length ? list.map(o => `
     <tr class="${o.status === "cancelled" ? "off" : ""}"><td><b>${o.id}</b></td><td dir="ltr">${new Date(o.created_at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
     <td class="nm">${esc(o.name)}<small dir="ltr">${esc(o.phone || "")}</small><small>${esc(o.address || "")}</small>${o.note ? `<small>📝 ${esc(o.note)}</small>` : ""}</td>
-    <td>${o.kind === "wholesale" ? "جملة" : "مفرق"}<small class="hint" style="display:block">${o.payment === "credit" ? "دين/أقساط" : "كاش"}</small></td>
+    <td>${o.kind === "sephora" ? "سيفورا مسبق" : o.kind === "wholesale" ? "جملة" : "مفرق"}<small class="hint" style="display:block">${o.payment === "credit" ? "دين/أقساط" : "كاش"}</small></td>
     <td class="nm" style="min-width:220px">${o.items.map(it => `<small>${esc(it.brand)} – ${esc(it.name)}${it.shade ? " · " + esc(it.shade) : ""} × ${it.qty}</small>`).join("")}</td>
-    <td>${money(o.total)}<small class="hint">توصيل ${money(o.delivery)}</small>${+o.discount ? `<small class="hint">خصم ${esc(o.tier || "")} −${money(o.discount)}</small>` : ""}</td>
+    <td>${o.kind === "sephora" ? `$${(+o.total).toLocaleString("en-US")}<small class="hint">دفع مسبق · بدون شحن</small>` : `${money(o.total)}<small class="hint">توصيل ${money(o.delivery)}</small>`}${+o.discount ? `<small class="hint">خصم ${esc(o.tier || "")} −${money(o.discount)}</small>` : ""}</td>
     <td><select data-oid="${o.id}">${Object.entries(OST).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select>
       ${o.assigned_to ? `<small class="hint" style="display:block">👤 ${esc(staffName(o.assigned_to))}</small>` : ""}${+o.paid ? `<small class="hint" style="display:block">💵 مدفوع ${money(o.paid)}</small>` : ""}
       <button class="sm" type="button" data-od="${o.id}" style="margin-top:6px">تفاصيل وتعديل</button></td></tr>`).join("")
@@ -761,7 +767,7 @@ async function loadExtras() {
   const avail = (p, sh) => { if (!p) return false; const st = p.stock || {}; return sh in st ? +st[sh] > 0 : !Object.keys(st).length || Object.values(st).some(n => +n > 0); };
   $("#alN").textContent = A.length ? `(${A.length})` : "";
   $("#alRows").innerHTML = A.length ? A.map(a => { const p = P.find(x => x.id === a.product_id), u = who[a.user_id] || {}, ok = avail(p, a.shade), ph = (u.phone || "").replace(/\D/g, "");
-    return `<tr><td class="nm">${esc(p?.brand || "")} – ${esc(p?.name || "#" + a.product_id)}${a.shade ? `<small>${esc(a.shade)}</small>` : ""}</td><td class="nm">${esc(u.shop_name || u.full_name || "")}<small dir="ltr">${esc(u.phone || "")}</small></td><td>${ok ? "✓ متوفر" : "لسا لا"}</td>
+    return `<tr><td class="nm">${esc(p?.brand || "")} – ${esc(p?.name || "#" + a.product_id)}${a.shade ? `<small>${esc(a.shade)}</small>` : ""}<small>محجوز: <b>${a.qty || 1}</b></small></td><td class="nm">${esc(u.shop_name || u.full_name || "")}<small dir="ltr">${esc(u.phone || "")}</small></td><td>${ok ? "✓ متوفر" : "لسا لا"}</td>
     <td class="nm"><input data-alr placeholder="مثلاً: بيوصل الشحنة الجاي" value="${esc(a.reply || "")}" style="min-width:160px"><input data-ale type="date" dir="ltr" value="${a.eta || ""}" style="width:auto">
       <button class="sm" type="button" data-alsave data-alu="${a.user_id}" data-alp="${a.product_id}" data-als="${esc(a.shade)}">حفظ</button>${a.replied_at ? `<small>انرد ${new Date(a.replied_at).toLocaleDateString("en-GB")}</small>` : ""}</td>
     <td>${ph ? `<a class="sm" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(ok ? `مرحبا ${u.full_name || ""}، ${p?.name || "المنتج"} رجع توفر عند Tolay Makeup 💗` : `مرحبا ${u.full_name || ""}، بخصوص ${p?.name || "المنتج"}: ${a.reply || "رح يتوفر قريب"}${a.eta ? ` (متوقع ${a.eta})` : ""} 💗 Tolay Makeup`)}">واتساب</a> ` : ""}<button class="sm no" type="button" data-alu="${a.user_id}" data-alp="${a.product_id}" data-als="${esc(a.shade)}">مسح</button></td></tr>`; }).join("")
@@ -881,7 +887,7 @@ function openEdit(id) {
   $("#swList").innerHTML = ""; (p.swatches || []).forEach(s => addSwRow({ ...s, qty: st[s.name] }));
   f.stock0.value = st[""] ?? ""; f.arrived_at.value = p.arrived_at ? p.arrived_at.slice(0, 10) : "";
   f.drop_start.value = dl(p.drop_start); f.drop_end.value = dl(p.drop_end); f.worth.value = p.worth ?? ""; f.vault.checked = !!p.vault;
-  f.retail_price.value = p.retail_price ?? "";
+  f.retail_price.value = p.retail_price ?? ""; f.sephora_usd.value = p.sephora_usd ?? "";
   f.w_price.value = W[p.id]?.price ?? ""; f.w_min.value = W[p.id]?.min_qty ?? 1; f.w_presets.value = W[p.id]?.presets ?? "";
   f.cost.value = CO[p.id] ?? ""; f.rdisc.value = +p.discount || ""; f.wdisc.value = +W[p.id]?.discount || "";
   f.active.checked = p.active; f.featured.checked = p.featured;
@@ -898,7 +904,7 @@ $("#eForm").addEventListener("submit", async e => {
   // keep where a colour came from (src/conf) while the colour itself is unchanged
   const swatches = rows.map(({ name, hex, m }) => ({ name, hex, ...(m.src && hex === m.hex ? { src: m.src, conf: m.conf } : {}), ...Object.fromEntries(["cut", "prod", "vmiss", "sku", "barcode", "code", "orig", "imgs"].filter(k => m[k] && (!Array.isArray(m[k]) || m[k].length)).map(k => [k, m[k]])) }));
   const stock = {}; rows.forEach(r => { if (r.qty !== "") stock[r.name] = Math.max(0, +r.qty); }); if (f.stock0.value !== "") stock[""] = Math.max(0, +f.stock0.value);
-  const row = { swatches, gallery: gal, stock, arrived_at: f.arrived_at.value || null, drop_start: iso(f.drop_start.value), drop_end: iso(f.drop_end.value), worth: num(f.worth.value), vault: f.vault.checked, finish: f.finish.value, brand: f.brand.value.trim(), name: f.name.value.trim(), category_id: +f.category_id.value || null, size: f.size.value.trim(), shades: f.shades.value.trim(), description: f.description.value.trim(), retail_price: num(f.retail_price.value), sort: +f.sort.value || 0, discount: pct(f.rdisc.value), active: f.active.checked, featured: f.featured.checked };
+  const row = { swatches, gallery: gal, stock, arrived_at: f.arrived_at.value || null, drop_start: iso(f.drop_start.value), drop_end: iso(f.drop_end.value), worth: num(f.worth.value), vault: f.vault.checked, finish: f.finish.value, brand: f.brand.value.trim(), name: f.name.value.trim(), category_id: +f.category_id.value || null, size: f.size.value.trim(), shades: f.shades.value.trim(), description: f.description.value.trim(), retail_price: num(f.retail_price.value), sort: +f.sort.value || 0, discount: pct(f.rdisc.value), sephora_usd: num(f.sephora_usd.value), active: f.active.checked, featured: f.featured.checked };
   // only send sku/barcode when used, so saving still works before phase7.sql adds the columns
   if (f.sku.value.trim() || editing?.sku) row.sku = f.sku.value.trim() || null;
   if (f.barcode.value.trim() || editing?.barcode) row.barcode = f.barcode.value.trim() || null;
@@ -1041,9 +1047,29 @@ function drawT() {
     <tr><td>${esc(t.full_name)}</td><td>${esc(t.shop_name)}</td><td dir="ltr">${esc(t.phone)}</td><td>${esc(t.city)}</td><td dir="ltr">${esc(t.email)}</td>
     <td><span class="pill ${t.status}">${stName[t.status]}</span></td>
     <td>${(() => { const v = lastMonthSpend(t.id); return `${TIERS.filter(x => v >= x[1]).at(-1)[0]}<small class="hint" style="display:block">${v.toLocaleString("en-US")} ₪</small>`; })()}</td>
+    <td><input type="number" min="0" max="50" dir="ltr" style="width:64px" value="${+t.extra_pct || ""}" data-xp="${t.id}" aria-label="خصم خاص">${t.invite ? `<small class="hint" style="display:block">رابط ${esc(t.invite)}</small>` : ""}</td>
     <td style="white-space:nowrap">${t.status !== "approved" ? `<button class="sm ok" type="button" data-st="approved" data-uid="${t.id}">موافقة</button>` : ""} ${t.status !== "rejected" ? `<button class="sm no" type="button" data-st="rejected" data-uid="${t.id}">رفض</button>` : ""}</td></tr>`).join("")
-    : `<tr><td colspan="8" class="hint">لسا ما في طلبات تجار. التاجر بيطلب حساب من زر "حساب التجار" بالمتجر.</td></tr>`;
+    : `<tr><td colspan="9" class="hint">لسا ما في طلبات تجار. التاجر بيطلب حساب من زر "حساب التجار" بالمتجر.</td></tr>`;
 }
+
+const IV_URL = c => `https://tolaymakeup.store/#/w/${c}`;
+async function loadInv() {
+  const { data, error } = await db.from("wholesale_invites").select("*").order("created_at", { ascending: false });
+  $("#ivRows").innerHTML = error ? `<tr><td colspan="5" class="hint">شغّل ملف phase15.sql أول (${esc(error.message)})</td></tr>` : (data || []).length ? data.map(v => `<tr class="${v.active ? "" : "off"}">
+    <td class="nm" dir="ltr"><b>${esc(v.code)}</b><small>${esc(IV_URL(v.code))}</small><button class="sm" type="button" data-ivcopy="${esc(v.code)}">نسخ</button> <a class="sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`أهلاً فيك 🤍 هاد رابطك الخاص لحساب الجملة عند Tolay Makeup${+v.pct ? ` مع خصم ${+v.pct}%` : ""}: ${IV_URL(v.code)}`)}">واتساب</a></td>
+    <td>${+v.pct}%</td><td>${esc(v.note || "")}</td><td>${v.uses}${v.max_uses ? " / " + v.max_uses : ""}</td><td><input type="checkbox" ${v.active ? "checked" : ""} data-iv="${esc(v.code)}" style="width:auto"></td></tr>`).join("")
+    : `<tr><td colspan="5" class="hint">لسا ما في روابط.</td></tr>`;
+}
+$("#ivAdd").addEventListener("click", async () => {
+  const pct = +$("#ivPct").value || 0; if (pct < 0 || pct > 50) { toast("الخصم بين 0 و 50"); return; }
+  const code = "W" + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+  if (!fail((await db.from("wholesale_invites").insert({ code, pct, note: $("#ivNote").value.trim() || null, max_uses: +$("#ivMax").value || 1 })).error)) {
+    ["#ivPct", "#ivNote", "#ivMax"].forEach(k => $(k).value = ""); navigator.clipboard?.writeText(IV_URL(code)).catch(() => {}); toast("انعمل الرابط وانتسخ ✓"); loadInv(); }
+});
+$("#ivRows").addEventListener("click", e => { const c = e.target.dataset.ivcopy; if (c) navigator.clipboard?.writeText(IV_URL(c)).then(() => toast("انتسخ ✓"), () => toast(IV_URL(c))); });
+$("#ivRows").addEventListener("change", async e => { const c = e.target.dataset.iv; if (c && !fail((await db.from("wholesale_invites").update({ active: e.target.checked }).eq("code", c)).error)) loadInv(); });
+$("#tRows").addEventListener("change", async e => { const id = e.target.dataset.xp; if (!id) return; const v = Math.max(0, Math.min(50, +e.target.value || 0));
+  if (!fail((await db.from("profiles").update({ extra_pct: v }).eq("id", id)).error)) { const t = T.find(x => x.id === id); if (t) t.extra_pct = v; toast("انحفظ الخصم الخاص ✓"); } });
 
 // categories
 function drawC() {
