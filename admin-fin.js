@@ -125,7 +125,7 @@ function setPeriod(per) {
 async function loadReport() {
   const f = $("#rFrom").value, t = $("#rTo").value; if (!f || !t) return;
   REP.from = f; REP.to = t; const gte = f + "T00:00:00", lt = isoD(new Date(Date.parse(t) + 864e5)) + "T00:00:00";
-  $("#rTitle").textContent = `تقرير Tolay Makeup · ${f} ← ${t}`;
+  $("#rTitle").textContent = `تقرير Tolay Makeup${{ retail: " · المفرق", wholesale: " · الجملة" }[$("#rKind").value] || ""} · ${f} ← ${t}`;
   $("#rBody").innerHTML = `<p class="hint">لحظة…</p>`;
   const [o, oc, pay, sh, al, sl] = await Promise.all([
     db.from("orders").select("id,created_at,status,kind,total,delivery,discount,coupon_off,items,user_id,name,phone,paid,payment").gte("created_at", gte).lt("created_at", lt).limit(5000),
@@ -139,8 +139,9 @@ async function loadReport() {
 const LIVE = ["confirmed", "preparing", "packed", "ready", "shipped", "delivered"];
 function drawReport() {
   const R = REP.data; if (!R) return;
-  const inP = d => d && d >= R.gte.slice(0, 10) && d < R.lt.slice(0, 10);
-  const sold = R.O.filter(o => LIVE.includes(o.status)), net = o => (+o.total || 0) - (+o.delivery || 0);
+  const inP = d => d && d >= R.gte.slice(0, 10) && d < R.lt.slice(0, 10), kind = $("#rKind").value;
+  // Sephora pre-orders are in $, so they stay out of the ₪ report
+  const sold = R.O.filter(o => LIVE.includes(o.status) && o.kind !== "sephora" && (!kind || o.kind === kind)), net = o => (+o.total || 0) - (+o.delivery || 0);
   const sales = sold.reduce((a, o) => a + net(o), 0), delivery = sold.reduce((a, o) => a + (+o.delivery || 0), 0);
   let cogs = 0, noCost = 0;
   sold.forEach(o => { const c = R.OC[o.id]; if (c && c.cogs != null && !c.missing) cogs += +c.cogs; else (o.items || []).forEach(it => { if (CO[it.id] != null) cogs += CO[it.id] * it.qty; else noCost += it.qty; }); });
@@ -205,6 +206,7 @@ function drawReport() {
 const docRows = docs => docs.slice(0, 400).map(d => `<tr><td dir="ltr">${fmt(d.at)}</td><td>${d.t}</td><td>${esc(d.l)}</td><td><a class="sm" href="${d.u}" target="_blank" rel="noopener">فتح / PDF</a></td></tr>`).join("") || `<tr><td class="hint">ما في وثائق.</td></tr>`;
 document.addEventListener("change", e => { if (e.target.id === "dcT") $("#dcRows").innerHTML = docRows(REP.docs.filter(d => !e.target.value || d.t === e.target.value)); });
 document.querySelectorAll("[data-per]").forEach(b => b.addEventListener("click", () => setPeriod(b.dataset.per)));
+$("#rKind").addEventListener("change", loadReport);
 ["#rFrom", "#rTo"].forEach(k => $(k).addEventListener("change", () => { REP.per = ""; document.querySelectorAll("[data-per]").forEach(b => b.setAttribute("aria-pressed", false)); loadReport(); }));
 $("#rPrint").addEventListener("click", () => print());
 // Excel: a CSV with a BOM so Excel opens Arabic correctly

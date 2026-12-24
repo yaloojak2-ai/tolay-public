@@ -208,16 +208,20 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let S = {}, CATS = [], ALL = [], byId = {}, profile = null, WS = {}, DISC = { pct: 0 }, FAV = {}, VM = false, toP, HID = null, BEST = [], RATE = {}, REELS = [], TOPQ = [];
+let PERKS = new Set(), TR = null, GUARD = null, S = {}, CATS = [], ALL = [], byId = {}, profile = null, WS = {}, DISC = { pct: 0 }, FAV = {}, VM = false, toP, HID = null, BEST = [], RATE = {}, REELS = [], TOPQ = [];
 const isTrader = () => profile && profile.status === "approved";
 const money = n => `${Number(n).toLocaleString("en-US")} ${S.currency || ""}`.trim();
 const has = n => n !== null && n !== undefined && n !== "";
 // the price this visitor pays: wholesale for approved traders when set, otherwise retail
 const off = (v, d) => Math.round(Number(v) * (100 - (+d || 0))) / 100;  // price after a % discount
-const priceBase = p => isTrader() && has(p.w?.price) ? off(off(p.w.price, p.w.discount), profile.extra_pct) : has(p.pr) ? off(p.pr, p.disc) : null;
-const unit = p => { const u = priceBase(p); return u === null ? null : isFav(p) ? off(u, 5) : u; };
+const unit = (p, x = 1) => {
+  const ws = isTrader() && has(p.w?.price), base = ws ? +p.w.price : has(p.pr) ? +p.pr : null; if (base === null) return null;
+  const f = ws ? (1 - (+p.w.discount || 0) / 100) * (1 - (+profile.extra_pct || 0) / 100) : 1 - (+p.disc || 0) / 100;
+  const lo = 1 - (ws ? p.wmax : p.rmax) / 100;
+  return Math.round(base * Math.max(f * (isFav(p) ? 0.95 : 1) * x, lo) * 100) / 100;
+};
 // favourite-brand loyalty: 5% forever on one brand: retail after 3,000 delivered, wholesale after 15,000 from that brand (place_order applies it)
-const isFav = p => FAV.unlocked && p.b === FAV.brand;
+const isFav = p => isTrader() ? PERKS.has(p.b) : FAV.unlocked && p.b === FAV.brand;
 // stock: a product with no stock entries is not tracked (always available);
 // once it tracks stock, a shade with no entry counts as sold out (place_order checks the same)
 const tracked = p => !!p.st && Object.keys(p.st).length > 0;
@@ -244,7 +248,7 @@ const dotsHTML = p => { const s = p.sw.filter(x => x.hex); return s.length ? `<d
 function priceHTML(p) {
   if (isTrader() && has(p.w?.price)) { const d = Math.round((1 - unit(p) / p.w.price) * 100) || 0; return `<span class="price wprice"><em class="wtag">سعر الجملة</em>${d ? `<b class="dpct">خصم ${d}%</b>` : ""}${money(unit(p))}<small>جملة · أقل كمية ${minQty(p)}</small>${d ? `<s>${money(p.w.price)}</s>` : has(p.pr) ? `<s>${money(p.pr)}</s>` : ""}</span>`; }
   if (!has(p.pr)) return `<span class="price soon">السعر قريباً</span>`;
-  const fv = isFav(p) ? `<b class="dpct">💗 ماركتك −5%</b>` : "";
+  const fv = isFav(p) && p.disc + 5 <= p.rmax ? `<b class="dpct">💗 ماركتك −5%</b>` : "";
   return p.disc || fv ? `<span class="price">${money(unit(p))} <s>${money(p.pr)}</s>${p.disc ? `<b class="dpct">خصم ${p.disc}%</b>` : ""}${fv}</span>` : `<span class="price">${money(p.pr)}</span>`;
 }
 
@@ -253,14 +257,18 @@ async function load() {
   const tmo = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
   const secP = tmo(Promise.all([db.rpc("hidden_today"), db.rpc("best_sellers"), db.rpc("product_ratings"), db.from("reels").select("*").order("sort").order("id", { ascending: false }), db.rpc("top_searches")]), 6000).catch(() => null);
   const sesP = tmo(loadSession(), 6000).catch(() => null);
-  const [{ data: st }, { data: cats }, { data: prods, error }, bdr] = await Promise.all([
+  const [{ data: st }, { data: cats }, { data: prods, error }, bdr, gr] = await Promise.all([
     db.from("settings").select("key,value"),
     db.from("categories").select("*").order("sort"),
     db.from("products").select("*").eq("active", true).order("sort"),
     db.from("brand_discounts").select("brand,pct"),
+    db.from("price_guard").select("product_id,rmax,wmax"),
   ]);
   // brand discount from the admin: the bigger of it and the product's own discount (same as place_order)
   const BDISC = Object.fromEntries((bdr?.data || []).map(r => [r.brand, +r.pct || 0]));
+  // profit guard: no row = no safe discount; table missing (old database) = no cap
+  GUARD = gr?.error ? null : Object.fromEntries((gr?.data || []).map(r => [r.product_id, r]));
+  const gOf = (id, k) => GUARD ? +GUARD[id]?.[k] || 0 : 100;
   if (error) { if (!load.tried) { load.tried = 1; return setTimeout(load, 1200); } $("#grid").innerHTML = `<div class="empty">ما قدرنا نحمّل المنتجات، حدّثي الصفحة.</div>`; return; }
   S = Object.fromEntries((st || []).map(r => [r.key, r.value]));
   const catName = Object.fromEntries((cats || []).map(c => [c.id, c.name]));
@@ -269,7 +277,7 @@ async function load() {
   const SD = window.SEED || {}, catMedia = Object.fromEntries((cats || []).map(c => [c.id, Object.keys(c.media || {}).length ? c.media : SD.media?.[c.name] || {}]));
   const NEW = new Set((SD.add || []).map(a => a.name));
   const swOf = p => ((p.swatches || []).length ? p.swatches : SD.swatches?.[p.name] || []).map(s => ({ ...s, img: s.img || SD.img?.[p.name]?.[s.name] || "", vid: s.vid || SD.vid?.[p.name]?.[s.name] || "" }));
-  toP = p => ({ id: p.id, sku: p.sku || "", bc: p.barcode || "", disc: Math.max(+p.discount || 0, BDISC[p.brand] || 0), ds: p.drop_start ? Date.parse(p.drop_start) : null, de: p.drop_end ? Date.parse(p.drop_end) : null, worth: +p.worth || 0, usd: +p.sephora_usd || null, st: p.stock || {}, b: p.brand, n: p.name, s: p.shades, z: p.size, d: p.description, pr: p.retail_price, img: p.image_url ? p.image_url + (p.image_url.includes("?") ? "&" : "?") + "v=1793640000" : p.image_url, featured: p.featured, cat: catName[p.category_id] || "", sw: swOf(p), gal: (p.gallery || []).map(g => g.url).filter(Boolean), fin: p.finish || SD.finish?.[p.name] || "", viz: catViz[p.category_id] || "photo", isNew: (p.arrived_at && Date.now() - Date.parse(p.arrived_at) < 30 * 864e5) || NEW.has(p.name), media: SD.pvid?.[p.name] ? { ...catMedia[p.category_id], video: SD.pvid[p.name] } : catMedia[p.category_id] || {} });
+  toP = p => ({ id: p.id, sku: p.sku || "", bc: p.barcode || "", disc: Math.min(Math.max(+p.discount || 0, BDISC[p.brand] || 0), gOf(p.id, "rmax")), rmax: gOf(p.id, "rmax"), wmax: gOf(p.id, "wmax"), ds: p.drop_start ? Date.parse(p.drop_start) : null, de: p.drop_end ? Date.parse(p.drop_end) : null, worth: +p.worth || 0, usd: +p.sephora_usd || null, st: p.stock || {}, b: p.brand, n: p.name, s: p.shades, z: p.size, d: p.description, pr: p.retail_price, img: p.image_url ? p.image_url + (p.image_url.includes("?") ? "&" : "?") + "v=1793640000" : p.image_url, featured: p.featured, cat: catName[p.category_id] || "", sw: swOf(p), gal: (p.gallery || []).map(g => g.url).filter(Boolean), fin: p.finish || SD.finish?.[p.name] || "", viz: catViz[p.category_id] || "photo", isNew: (p.arrived_at && Date.now() - Date.parse(p.arrived_at) < 30 * 864e5) || NEW.has(p.name), media: SD.pvid?.[p.name] ? { ...catMedia[p.category_id], video: SD.pvid[p.name] } : catMedia[p.category_id] || {} });
   // vault products load on the Club page only; finished drops leave the store
   ALL = prods.filter(p => !p.vault && !(p.drop_end && Date.parse(p.drop_end) < Date.now())).map(toP);
   byId = Object.fromEntries(ALL.map(p => [p.id, p]));
@@ -286,7 +294,7 @@ async function load() {
 
 async function loadSession() {
   const { data: { session } } = await db.auth.getSession();
-  profile = null; WS = {}; DISC = { pct: 0 }; FAV = {}; VM = false;
+  profile = null; WS = {}; DISC = { pct: 0 }; FAV = {}; VM = false; TR = null; PERKS = new Set();
   if (session) {
     const { data } = await db.from("profiles").select("*").eq("id", session.user.id).single();
     profile = data;
@@ -295,6 +303,8 @@ async function loadSession() {
       (w || []).forEach(r => WS[r.product_id] = r);
       const { data: dd } = await db.rpc("my_discount");  // level discount, decided on the server
       DISC = dd?.[0] || { pct: 0 };
+      const { data: tr } = await db.rpc("my_trader"); TR = tr || null;
+      PERKS = new Set((TR?.brands || []).filter(b => b.perk).map(b => b.brand));
     }
     const { data: fv } = await db.rpc("my_fav"); FAV = fv?.[0] || {};
     const { data: vm } = await db.rpc("vault_member");
@@ -520,7 +530,7 @@ function render() {
   if (so === "best") list.sort((a, b) => (rank.get(a.id) || 999) - (rank.get(b.id) || 999));
   else if (so === "low") list.sort((a, b) => pv(a) - pv(b)); else if (so === "high") list.sort((a, b) => (has(b.pr) ? unit(b) : -1) - (has(a.pr) ? unit(a) : -1)); else if (so === "new") list.sort((a, b) => b.isNew - a.isNew || b.id - a.id); else if (so === "disc") list.sort((a, b) => (+b.disc || 0) - (+a.disc || 0));
   $("#resultN").textContent = `${list.length} منتج`;
-  $("#shopTitle").textContent = brand || cat || grp || (onlyOut ? "خلص من عنا ⛔" : onlyDisc ? "العروض 🔥" : onlyNew ? "وصل حديثاً" : "كل المنتجات");
+  $("#shopTitle").textContent = brand || cat || grp || (onlyOut ? "خلص من عنا ⛔" : onlyDisc ? ((m => m ? `SALE UP TO ${m}% 🔥` : "العروض 🔥")(Math.max(0, ...ALL.map(p => +p.disc || 0)))) : onlyNew ? "وصل حديثاً" : "كل المنتجات");
   $("#brand").value = brand;
   $("#grid").innerHTML = list.length ? list.map(cardHTML).join("") : `<div class="empty">${onlyOut ? "كل شي متوفر هلأ 💗" : onlyDisc ? "ما في عروض هلأ، تابعينا قريباً 💗" : "ما في نتائج، جرّبي كلمة تانية أو شيلي الفلاتر."}</div>`;
   document.querySelectorAll("#chips .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === cat));
@@ -671,7 +681,7 @@ function drawCart() {
   $("#payL").hidden = !isTrader();
   $("#wsSaveBtn").hidden = !isTrader() || !cart.length;
   const pct = isTrader() && $("#cPay").value === "cash" ? +DISC.pct || 0 : 0;
-  const base = priced.reduce((a, l) => a + unit(byId[l.id]) * l.qty, 0) * (1 - pct / 100), sum = base * (1 - (CP.pct || 0) / 100);
+  const x = (1 - pct / 100) * (1 - (CP.pct || 0) / 100), sum = priced.reduce((a, l) => a + unit(byId[l.id], x) * l.qty, 0);
   $("#total").textContent = !cart.length ? "—" : priced.length === cart.length ? money(Math.round(sum * 100) / 100) + (pct ? ` (بعد خصم ${DISC.tier} ${pct}%)` : "") + (CP.pct ? ` (بعد كود ${CP.code} −${CP.pct}%)` : "") : "يتأكد بالواتساب";
   cartSum = cart.length && priced.length === cart.length ? sum : null;
   shipView(); boxSum();
@@ -1101,7 +1111,7 @@ function boxSum() {
 
 // membership levels: spend of delivered orders in the previous calendar month decides this month's level
 const TIERS = {
-  wholesale: [["Starter", 0], ["Pro", 5000], ["Elite", 10000], ["Black Diamond", 30000]],
+  wholesale: [["Starter", 0], ["Silver", 1000], ["Gold", 5000], ["Platinum", 15000], ["Diamond VIP", 30000], ["Elite Partner", 50000]],
   retail: [["Member", 0], ["Glow", 500], ["Premium", 1000], ["VIP", 2000]],
 };
 const tierOf = (kind, amt) => TIERS[kind].filter(t => amt >= t[1]).at(-1);
@@ -1110,14 +1120,14 @@ async function tierCard() {
   const el = $("#tier"); if (!el || !profile || profile.role === "admin") return;
   const kind = isTrader() ? "wholesale" : "retail";
   const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1), p0 = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const { data } = await db.from("orders").select("subtotal,created_at").eq("status", "delivered").gte("created_at", p0.toISOString());
-  let last = 0, cur = 0; (data || []).forEach(o => { const v = +o.subtotal || 0; new Date(o.created_at) >= m0 ? cur += v : last += v; });
-  const t = tierOf(kind, last), nx = nextTier(kind, cur), top = TIERS[kind].at(-1);
+  const { data } = await db.from("orders").select("subtotal,discount,kind,created_at").eq("status", "delivered").neq("kind", "sephora").gte("created_at", p0.toISOString());
+  let last = 0, cur = 0; (data || []).forEach(o => { const v = (+o.subtotal || 0) - (+o.discount || 0); new Date(o.created_at) >= m0 ? cur += v : last += v; });
+  const t = (isTrader() && TIERS.wholesale.find(x => x[0] === TR?.tier)) || tierOf(kind, last), nx = nextTier(kind, cur), top = TIERS[kind].at(-1);  // traders: the level the server uses
   const pct = nx ? Math.min(100, Math.round(cur / nx[1] * 100)) : 100;
   el.innerHTML = `<div class="eyebrow">مستواكِ هالشهر</div><h3 class="latin">${t[0]}</h3>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <p>مشترياتك هالشهر: ${money(cur)}. ${nx ? `باقيلك ${money(nx[1] - cur)} لتوصلي لمستوى <b class="latin">${nx[0]}</b> الشهر الجاي.` : `وصلتِ لأعلى مستوى <b class="latin">${top[0]}</b> 👑`}</p>
-    ${kind === "wholesale" ? `<p>الخصم للدفع كاش: Pro 1% · Elite 2% · Black Diamond 3%${+DISC.pct ? ` · <b>خصمك هالشهر ${DISC.pct}%</b>` : ""}</p>` : ""}
+    ${kind === "wholesale" ? `<p>المستوى بيعطيك امتيازات وأولوية بالخدمة.${+DISC.pct ? ` <b>خصمك هالشهر ${DISC.pct}% على الكاش</b>` : ""}</p>` : ""}
     <small>المستوى بينحسب من الطلبات اللي تم تسليمها بالشهر اللي قبله.</small>`;
 }
 
@@ -1185,6 +1195,18 @@ function sephoraView() {
 // favourite brand (Sephora-style): pick one brand, 5% off it forever once delivered orders reach 3,000 (wholesale: 15,000 from that brand)
 async function favCard() {
   const el = $("#favc"); if (!el || !profile || profile.role === "admin") return;
+  if (isTrader()) {
+    const { data } = await db.rpc("my_trader"); TR = data || TR || {}; PERKS = new Set((TR.brands || []).filter(b => b.perk).map(b => b.brand));
+    const need = +TR.need || 15000, rows = (TR.brands || []).slice().sort((a, b) => b.perk - a.perk || b.spent - a.spent);
+    el.innerHTML = `<div class="eyebrow">حسابك التجاري</div>
+      <h3>${TR.class === "legacy" ? "تاجر قديم" : "تاجر"}${+TR.extra_pct ? ` · خصمك ${+TR.extra_pct}% على الفاتورة` : ""}</h3>
+      <p>مشترياتك هالشهر: <b>${money(+TR.month || 0)}</b> · مستواك: <b class="latin">${esc(TR.tier || "Starter")}</b></p>
+      <p>لما مشترياتك من أي ماركة توصل ${money(need)} بتاخد خصم 5% دائم عليها، ولأكثر من ماركة.</p>
+      ${rows.length ? `<div class="olist">${rows.map(b => `<div class="ord"><div class="oh"><b dir="ltr">${esc(b.brand)}</b><small>${b.perk ? "✓ امتياز 5% مفعّل" : `باقيلك ${money(Math.max(0, need - b.spent))}`}</small></div>
+        <div class="bar"><i style="width:${b.perk ? 100 : Math.min(100, Math.round(b.spent * 100 / need))}%"></i></div><small class="hint">اشتريت منها ${money(+b.spent || 0)}</small></div>`).join("")}</div>`
+        : `<small class="hint">لسا ما في طلبات مسلّمة. أول ما يوصلك طلب بتبين هون مشترياتك من كل ماركة.</small>`}`;
+    return;
+  }
   const { data } = await db.rpc("my_fav"); FAV = data?.[0] || {};
   const need = +FAV.need || 3000, ws = need > 3000, sp = +FAV.spent || 0, pc = Math.min(100, Math.round(sp * 100 / need)), brands = [...new Set(ALL.map(p => p.b))].sort();
   const lock = FAV.changed_at && Date.parse(FAV.changed_at) + 30 * 864e5 > Date.now();
