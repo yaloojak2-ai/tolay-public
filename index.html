@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Rubik:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css?v=1795000000">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}body.trader a[href="#/arcade"],body.trader .qbanner.arc:not(.club){display:none!important}</style>
 <script src="i18n.js?v=1793894897"></script>
 </head>
 <body>
@@ -142,6 +142,8 @@
   <div id="tOut"></div>
 </div></section>
 <section class="page" id="pg-beauty" hidden><div class="wrap arcpg" id="beautyBody"></div></section>
+<section class="page" id="pg-sephora" hidden><div class="wrap arcpg" id="sephBody"></div></section>
+<section class="page" id="pg-invite" hidden><div class="wrap arcpg" id="invBody"></div></section>
 <section class="page" id="pg-help" hidden><div class="wrap arcpg">
   <div class="eyebrow latin">Ask Tolay</div><h2>اسألي Tolay 💬</h2>
   <p class="meta">اسألي عن أي منتج: متوفر؟ قديش؟ إيمتى بيرجع؟ أو عن التوصيل والدفع. بتقدري تحكي بالصوت 🎙️</p>
@@ -212,13 +214,17 @@ const money = n => `${Number(n).toLocaleString("en-US")} ${S.currency || ""}`.tr
 const has = n => n !== null && n !== undefined && n !== "";
 // the price this visitor pays: wholesale for approved traders when set, otherwise retail
 const off = (v, d) => Math.round(Number(v) * (100 - (+d || 0))) / 100;  // price after a % discount
-const unit = p => isTrader() && has(p.w?.price) ? off(p.w.price, p.w.discount) : has(p.pr) ? (isFav(p) ? off(off(p.pr, p.disc), 5) : off(p.pr, p.disc)) : null;
-// favourite-brand loyalty: 5% forever on one brand once delivered orders reach 3,000 (checked again in place_order)
-const isFav = p => FAV.unlocked && p.b === FAV.brand && !isTrader();
-// stock: absent key = not tracked (always available)
-const stockOf = (p, sh = "") => p.st && sh in p.st ? Math.max(0, +p.st[sh] || 0) : null;
-const anyOut = p => Object.values(p.st || {}).some(n => !(+n > 0));
-const soldOut = p => { const v = Object.values(p.st || {}); return v.length > 0 && v.every(n => !(+n > 0)); };
+const priceBase = p => isTrader() && has(p.w?.price) ? off(off(p.w.price, p.w.discount), profile.extra_pct) : has(p.pr) ? off(p.pr, p.disc) : null;
+const unit = p => { const u = priceBase(p); return u === null ? null : isFav(p) ? off(u, 5) : u; };
+// favourite-brand loyalty: 5% forever on one brand: retail after 3,000 delivered, wholesale after 15,000 from that brand (place_order applies it)
+const isFav = p => FAV.unlocked && p.b === FAV.brand;
+// stock: a product with no stock entries is not tracked (always available);
+// once it tracks stock, a shade with no entry counts as sold out (place_order checks the same)
+const tracked = p => !!p.st && Object.keys(p.st).length > 0;
+const stockOf = (p, sh = "") => !tracked(p) ? null : sh in p.st ? Math.max(0, +p.st[sh] || 0) : 0;
+const stShades = p => { const l = shadesOf(p); return l.length ? l : [""]; };
+const anyOut = p => tracked(p) && stShades(p).some(k => stockOf(p, k) === 0);
+const soldOut = p => tracked(p) && stShades(p).every(k => stockOf(p, k) === 0);
 // drops: real start/end times from the admin; vault members (VM) get in 24h early
 const dropState = p => !p.ds && !p.de ? null : p.ds && Date.now() < p.ds ? "soon" : "live";
 const canBuy = p => dropState(p) !== "soon" || (VM && Date.now() > p.ds - 864e5);
@@ -236,7 +242,7 @@ const swatchesOf = p => p.sw.length ? byLight(p.sw) : p.s && !p.s.includes("أل
 const FIN = { matte: "Matte", satin: "Satin", gloss: "Gloss", shimmer: "Shimmer" };
 const dotsHTML = p => { const s = p.sw.filter(x => x.hex); return s.length ? `<div class="dots">${s.slice(0, 6).map(x => `<i style="--c:${esc(x.hex)}" title="${esc(x.name)}"></i>`).join("")}${s.length > 6 ? `<small>+${s.length - 6}</small>` : ""}</div>` : ""; };
 function priceHTML(p) {
-  if (isTrader() && has(p.w?.price)) { const d = +p.w.discount || 0; return `<span class="price wprice"><em class="wtag">سعر الجملة</em>${d ? `<b class="dpct">خصم ${d}%</b>` : ""}${money(unit(p))}<small>جملة · أقل كمية ${minQty(p)}</small>${d ? `<s>${money(p.w.price)}</s>` : has(p.pr) ? `<s>${money(p.pr)}</s>` : ""}</span>`; }
+  if (isTrader() && has(p.w?.price)) { const d = Math.round((1 - unit(p) / p.w.price) * 100) || 0; return `<span class="price wprice"><em class="wtag">سعر الجملة</em>${d ? `<b class="dpct">خصم ${d}%</b>` : ""}${money(unit(p))}<small>جملة · أقل كمية ${minQty(p)}</small>${d ? `<s>${money(p.w.price)}</s>` : has(p.pr) ? `<s>${money(p.pr)}</s>` : ""}</span>`; }
   if (!has(p.pr)) return `<span class="price soon">السعر قريباً</span>`;
   const fv = isFav(p) ? `<b class="dpct">💗 ماركتك −5%</b>` : "";
   return p.disc || fv ? `<span class="price">${money(unit(p))} <s>${money(p.pr)}</s>${p.disc ? `<b class="dpct">خصم ${p.disc}%</b>` : ""}${fv}</span>` : `<span class="price">${money(p.pr)}</span>`;
@@ -263,7 +269,7 @@ async function load() {
   const SD = window.SEED || {}, catMedia = Object.fromEntries((cats || []).map(c => [c.id, Object.keys(c.media || {}).length ? c.media : SD.media?.[c.name] || {}]));
   const NEW = new Set((SD.add || []).map(a => a.name));
   const swOf = p => ((p.swatches || []).length ? p.swatches : SD.swatches?.[p.name] || []).map(s => ({ ...s, img: s.img || SD.img?.[p.name]?.[s.name] || "", vid: s.vid || SD.vid?.[p.name]?.[s.name] || "" }));
-  toP = p => ({ id: p.id, sku: p.sku || "", bc: p.barcode || "", disc: Math.max(+p.discount || 0, BDISC[p.brand] || 0), ds: p.drop_start ? Date.parse(p.drop_start) : null, de: p.drop_end ? Date.parse(p.drop_end) : null, worth: +p.worth || 0, st: p.stock || {}, b: p.brand, n: p.name, s: p.shades, z: p.size, d: p.description, pr: p.retail_price, img: p.image_url ? p.image_url + (p.image_url.includes("?") ? "&" : "?") + "v=1793640000" : p.image_url, featured: p.featured, cat: catName[p.category_id] || "", sw: swOf(p), gal: (p.gallery || []).map(g => g.url).filter(Boolean), fin: p.finish || SD.finish?.[p.name] || "", viz: catViz[p.category_id] || "photo", isNew: (p.arrived_at && Date.now() - Date.parse(p.arrived_at) < 30 * 864e5) || NEW.has(p.name), media: SD.pvid?.[p.name] ? { ...catMedia[p.category_id], video: SD.pvid[p.name] } : catMedia[p.category_id] || {} });
+  toP = p => ({ id: p.id, sku: p.sku || "", bc: p.barcode || "", disc: Math.max(+p.discount || 0, BDISC[p.brand] || 0), ds: p.drop_start ? Date.parse(p.drop_start) : null, de: p.drop_end ? Date.parse(p.drop_end) : null, worth: +p.worth || 0, usd: +p.sephora_usd || null, st: p.stock || {}, b: p.brand, n: p.name, s: p.shades, z: p.size, d: p.description, pr: p.retail_price, img: p.image_url ? p.image_url + (p.image_url.includes("?") ? "&" : "?") + "v=1793640000" : p.image_url, featured: p.featured, cat: catName[p.category_id] || "", sw: swOf(p), gal: (p.gallery || []).map(g => g.url).filter(Boolean), fin: p.finish || SD.finish?.[p.name] || "", viz: catViz[p.category_id] || "photo", isNew: (p.arrived_at && Date.now() - Date.parse(p.arrived_at) < 30 * 864e5) || NEW.has(p.name), media: SD.pvid?.[p.name] ? { ...catMedia[p.category_id], video: SD.pvid[p.name] } : catMedia[p.category_id] || {} });
   // vault products load on the Club page only; finished drops leave the store
   ALL = prods.filter(p => !p.vault && !(p.drop_end && Date.parse(p.drop_end) < Date.now())).map(toP);
   byId = Object.fromEntries(ALL.map(p => [p.id, p]));
@@ -290,12 +296,13 @@ async function loadSession() {
       const { data: dd } = await db.rpc("my_discount");  // level discount, decided on the server
       DISC = dd?.[0] || { pct: 0 };
     }
-    if (!isTrader()) { const { data: fv } = await db.rpc("my_fav"); FAV = fv?.[0] || {}; }
+    const { data: fv } = await db.rpc("my_fav"); FAV = fv?.[0] || {};
     const { data: vm } = await db.rpc("vault_member");
     VM = !!vm;
   }
   ALL.forEach(p => p.w = WS[p.id]);
   $("#wBar").hidden = !isTrader();
+  document.body.classList.toggle("trader", !!isTrader());  // coins and games are for retail shoppers only
 }
 
 const IC = {
@@ -544,12 +551,12 @@ function wishView() {
   $("#wgrid").innerHTML = l.length ? l.map(cardHTML).join("") : `<div class="empty"><p>لسا ما ضفتي ولا منتج للمفضلة.</p><a class="btn" href="#/shop">تصفّحي المنتجات</a></div>`;
 }
 
-const TABS = { home: "home", brands: "brands", cats: "cats", shop: "cats", cart: "cart", quick: "cart", account: "account", wish: "account", arcade: "arcade", club: "club", box: "club", surprise: "club", about: "account", policy: "account", track: "account", beauty: "account" };
+const TABS = { home: "home", brands: "brands", cats: "cats", shop: "cats", cart: "cart", quick: "cart", account: "account", wish: "account", arcade: "arcade", club: "club", box: "club", surprise: "club", about: "account", policy: "account", track: "account", beauty: "account", sephora: "account", invite: "account" };
 function route() {
   const [, pg = "", arg = ""] = location.hash.split("/"), a = decodeURIComponent(arg);
-  const page = { "": "home", brands: "brands", cats: "cats", shop: "shop", new: "shop", brand: "shop", offers: "shop", out: "shop", g: "shop", wishlist: "wish", cart: "cart", quick: "quick", account: "account", arcade: "arcade", club: "club", box: "box", surprise: "surprise", about: "about", policy: "policy", track: "track", beauty: "beauty", help: "help" }[pg] || "home";
+  const page = { "": "home", brands: "brands", cats: "cats", shop: "shop", new: "shop", brand: "shop", offers: "shop", out: "shop", g: "shop", wishlist: "wish", cart: "cart", quick: "quick", account: "account", arcade: "arcade", club: "club", box: "box", surprise: "surprise", about: "about", policy: "policy", track: "track", beauty: "beauty", help: "help", sephora: "sephora", w: "invite" }[pg] || "home";
   cat = pg === "shop" ? a : ""; brand = pg === "brand" ? a : ""; onlyNew = pg === "new"; onlyDisc = pg === "offers"; onlyOut = pg === "out"; grp = pg === "g" && GROUPS[a] ? a : "";
-  ["home", "brands", "cats", "shop", "wish", "cart", "quick", "account", "arcade", "club", "box", "surprise", "about", "policy", "track", "beauty", "help"].forEach(p => $("#pg-" + p).hidden = p !== page);
+  ["home", "brands", "cats", "shop", "wish", "cart", "quick", "account", "arcade", "club", "box", "surprise", "about", "policy", "track", "beauty", "help", "sephora", "invite"].forEach(p => $("#pg-" + p).hidden = p !== page);
   document.querySelectorAll("[data-tab]").forEach(t => t.toggleAttribute("aria-current", t.dataset.tab === (onlyNew ? "new" : TABS[page])));
   if (page === "shop") render();
   else if (page === "brands") brandsView();
@@ -563,6 +570,8 @@ function route() {
   else if (page === "beauty") beautyView();
   else if (page === "help") helpView(a);
   else if (page === "policy") policyView();
+  else if (page === "sephora") sephoraView();
+  else if (page === "invite") inviteView(a);
   else if (page === "surprise" && !SP.length) surprise();
   window.scrollTo(0, 0);
   if (pg === "p" && byId[a]) { history.replaceState(null, "", "#/"); openProduct(+a); }  // shared product link
@@ -747,8 +756,12 @@ function powderSVG(hex) {
 </g></g></svg>`;
 }
 const swatchSVG = (p, hex) => (isPowder(p) ? powderSVG : smearSVG)(hex);
+// one look per product: if most shades have their own product photo, every shade shows a product photo (the box when it has none);
+// otherwise every shade shows its colour picture, never a mix
+const pdSw = p => { const sw = swatchesOf(p), np = sw.filter(s => s.prod).length;
+  return np && np * 2 >= sw.length ? sw.map(s => ({ ...s, prod: s.prod || p.img, cut: "" })) : sw.map(s => ({ ...s, prod: "" })); };
 function openProduct(id) {
-  const p = byId[id], sw = swatchesOf(p), mq = minQty(p), first = sw[0];
+  const p = byId[id], sw = pdSw(p), mq = minQty(p), first = sw[0];
   pdState = { id, shade: first?.name || "", qty: mq };
   $("#pdBody").innerHTML = `
     <div class="pdl"><div class="stage" id="stage">
@@ -768,7 +781,7 @@ function openProduct(id) {
       ${descHTML(p)}${useHTML(p)}
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:auto">
         <div class="qty"><button type="button" data-pq="-1" aria-label="أقل">−</button><span id="pq">${mq}</span><button type="button" data-pq="1" aria-label="أكثر">+</button></div>
-        <button class="btn" type="button" id="pdAdd">أضيفي للسلة</button><span class="stk" id="stk"></span><button class="btn ghost" type="button" id="notify" hidden>🔔 نبّهيني لما يتوفر</button><a class="btn ghost" id="askP" href="#/help">💬 اسألي عنه</a>
+        <button class="btn" type="button" id="pdAdd">أضيفي للسلة</button><span class="stk" id="stk"></span><span id="notifyW" hidden style="display:inline-flex;gap:6px;align-items:center"><input id="notifyQ" type="number" min="1" max="999" value="1" inputmode="numeric" style="width:58px" aria-label="الكمية اللي بدك تحجزيها"><button class="btn ghost" type="button" id="notify">🔔 احجزيلي لما يتوفر</button></span><a class="btn ghost" id="askP" href="#/help">💬 اسألي عنه</a>
         <button class="btn ghost" type="button" data-share="${p.id}" aria-label="شاركي المنتج">شاركي 🔗</button>
       </div>
       ${lookHTML(p)}<div class="revs" id="revs"></div>${similarHTML(p)}
@@ -862,8 +875,8 @@ function pdStock() {
   const p = byId[pdState.id], n = stockOf(p, pdState.shade), b = $("#pdAdd");
   document.querySelectorAll("#pdBody .sw").forEach(x => x.classList.toggle("oos", stockOf(p, x.dataset.shade) === 0));
   b.disabled = n === 0 || !canBuy(p); b.textContent = !canBuy(p) ? "الدروب بيفتح قريباً" : n === 0 ? (pdState.shade ? "هالدرجة غير متوفرة حالياً" : "غير متوفر حالياً") : "أضيفي للسلة";
-  $("#notify").hidden = !(n === 0 || !canBuy(p)); $("#askP").href = "#/help/" + p.id;
-  $("#stk").textContent = n === 0 ? "سيتم توفيرها قريباً، اضغطي نبّهيني" : n === null ? "" : n <= 3 ? `باقي ${n} بس` : `متوفر ${n} قطعة`;
+  $("#notifyW").hidden = !(n === 0 || !canBuy(p)); $("#notify").disabled = false; $("#askP").href = "#/help/" + p.id;
+  $("#stk").textContent = n === 0 ? "خلصت، احجزي كميتك ورح نبلّغك أول ما توصل" : n === null ? "" : n <= 3 ? `باقي ${n} بس` : `متوفر ${n} قطعة`;
 }
 
 // "complete the look": one product from each of three complementary sections, picked by id so it stays stable
@@ -948,6 +961,7 @@ const WHEEL = [5, 10, 5, 20, 10, 50, 5, 15];
 const WHY = { order: "طلب", spin: "عجلة الحظ", quiz: "سؤال اليوم", scratch: "كرت كشط", referral: "إحالة صديقة", redeem: "استبدال جائزة", refund: "استرجاع نقاط", battle: "توقع المعركة", memory: "لعبة الذاكرة", hunt: "المنتج المخفي", code: "كود سري" };
 async function arcadeView() {
   const b = $("#arcBody");
+  if (isTrader()) { b.innerHTML = `<div class="eyebrow latin">Beauty Arcade</div><h2>الألعاب والنقاط لزباين المفرق</h2><p class="hint">حسابات الجملة إلها مستويات الجملة وخصم الماركة المفضلة بدل النقاط.</p><a class="btn" href="#/account">حسابي</a>`; return; }
   if (!profile) {
     const { data: rw0 } = await db.from("rewards").select("*").eq("active", true).order("sort");
     b.innerHTML = `<div class="eyebrow latin">Beauty Arcade</div><h2>العبي واجمعي Tolay Coins</h2>
@@ -1107,15 +1121,76 @@ async function tierCard() {
     <small>المستوى بينحسب من الطلبات اللي تم تسليمها بالشهر اللي قبله.</small>`;
 }
 
-// favourite brand (Sephora-style): pick one brand, 5% off it forever once delivered orders reach 3,000
+// wholesale invite link (#/w/CODE): old wholesale customers sign up already approved, with the link's extra discount
+const INV = () => { try { return localStorage.getItem("tolay-invite") || ""; } catch { return ""; } };
+async function inviteView(code) {
+  const b = $("#invBody"); code = String(code || "").trim().toUpperCase();
+  const { data: pct } = code ? await db.rpc("invite_info", { p_code: code }) : { data: null };
+  if (pct === null || pct === undefined) { b.innerHTML = `<h2>الرابط مش شغّال</h2><p class="hint">الرابط انتهى أو مش صحيح. تواصل معنا على واتساب.</p>`; return; }
+  try { localStorage.setItem("tolay-invite", code); } catch {}
+  const done = isTrader() && profile?.invite === code;
+  b.innerHTML = `<div class="eyebrow">دعوة جملة خاصة</div><h2>أهلاً فيك من جديد 🤝</h2>
+    <p>هالرابط لزبائن الجملة القدامى بس. حسابك بينفتح جملة على طول${+pct ? `، ومعه <b>خصم إضافي ${+pct}%</b> على أسعار الجملة` : ""}.</p>
+    ${done ? `<p><b>مفعّل ✓</b></p><a class="btn" href="#/quick">ابدأ طلب جملة</a>`
+      : profile ? `<button class="btn" type="button" id="invClaim">فعّل حساب الجملة</button>`
+      : `<button class="btn" type="button" id="invNew">افتح حساب جملة</button> <button class="chip" type="button" id="invLogin">عندي حساب، بدي أدخل</button>`}`;
+  $("#invNew")?.addEventListener("click", () => { location.hash = "#/account"; setTimeout(() => acctView("signup"), 50); });
+  $("#invLogin")?.addEventListener("click", () => { location.hash = "#/account"; setTimeout(() => acctView("login"), 50); });
+  $("#invClaim")?.addEventListener("click", async () => {
+    const { error } = await db.rpc("claim_invite", { p_code: code });
+    if (error) { toast("ما زبط، تواصل معنا"); return; }
+    toast("تفعّل حساب الجملة ✓"); await loadSession(); render(); drawCart(); inviteView(code);
+  });
+}
+
+// Sephora pre-order (wholesale only): Sephora's price in $, paid in advance, no delivery fee, min $2,000, max 10 per product / per shade
+const SEPH = { cart: (() => { try { return JSON.parse(localStorage.getItem("tolay-seph") || "{}"); } catch { return {}; } })(), q: "" };
+const sephSave = () => { try { localStorage.setItem("tolay-seph", JSON.stringify(SEPH.cart)); } catch {} };
+const usd = n => "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+function sephTotal() { let t = 0; for (const [k, q] of Object.entries(SEPH.cart)) { const p = byId[+k.split("|")[0]]; if (p?.usd) t += p.usd * q; } return t; }
+function sephoraView() {
+  const b = $("#sephBody"), mn = +S.sephora_min || 2000, mx = +S.sephora_max || 10;
+  if (!isTrader()) { b.innerHTML = `<h2>طلب مسبق من سيفورا</h2><p class="hint">هالقسم لزبائن الجملة بس.</p><a class="btn" href="#/account">دخول التجار</a>`; return; }
+  const list = ALL.filter(p => p.usd && (!SEPH.q || `${p.b} ${p.n}`.toLowerCase().includes(SEPH.q.toLowerCase())));
+  b.innerHTML = `<div class="eyebrow latin">Sephora Pre-order</div><h2>طلب مسبق من سيفورا</h2>
+    <p class="hint">بسعر سيفورا بالدولار · الدفع مسبق · السعر بدون الشحن والتوصيل · أقل طلب ${usd(mn)} · أكثر إشي ${mx} حبات من كل منتج، ومن كل درجة.</p>
+    <input id="sephQ" type="search" placeholder="دوّر على منتج أو ماركة" value="${esc(SEPH.q)}" style="width:100%;margin:8px 0">
+    <div id="sephList">${list.length ? list.map(p => { const sh = shadesOf(p).length ? shadesOf(p) : [""];
+      return `<div class="pcard" style="display:block;margin:10px 0"><b dir="ltr">${esc(p.b)} · ${esc(p.n)}</b> <span class="latin">${usd(p.usd)}</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px">${sh.map(x => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="number" min="0" max="${mx}" step="1" inputmode="numeric" style="width:58px" data-seph="${p.id}|${esc(x)}" value="${SEPH.cart[p.id + "|" + x] || ""}"><span dir="ltr">${esc(x || "الكمية")}</span></label>`).join("")}</div></div>`; }).join("") : `<p class="hint">لسا ما في منتجات بسعر سيفورا.</p>`}</div>
+    <div class="pcard" style="display:block;position:sticky;bottom:70px;background:#fff">
+      <b id="sephSum"></b><div class="bar"><i id="sephBar"></i></div>
+      <label>الاسم<input id="sephName" value="${esc(profile.full_name || profile.shop_name || "")}"></label>
+      <label>الهاتف<input id="sephPhone" type="tel" dir="ltr" value="${esc(profile.phone || "")}"></label>
+      <label>ملاحظات<input id="sephNote"></label>
+      <button class="btn" type="button" id="sephGo">أرسل الطلب المسبق</button>
+    </div>`;
+  const sum = () => { const t = sephTotal(); $("#sephSum").textContent = `المجموع: ${usd(t)}${t < mn ? ` · باقيلك ${usd(mn - t)} للحد الأدنى` : " ✓"}`; $("#sephBar").style.width = Math.min(100, t * 100 / mn) + "%"; $("#sephGo").disabled = t < mn; };
+  sum();
+  $("#sephQ").addEventListener("change", e => { SEPH.q = e.target.value.trim(); sephoraView(); });
+  b.querySelectorAll("[data-seph]").forEach(i => i.addEventListener("input", () => {
+    const v = Math.max(0, Math.min(mx, parseInt(i.value) || 0)); if (String(v || "") !== i.value) i.value = v || "";
+    if (v) SEPH.cart[i.dataset.seph] = v; else delete SEPH.cart[i.dataset.seph]; sephSave(); sum(); }));
+  $("#sephGo").addEventListener("click", async () => {
+    const items = Object.entries(SEPH.cart).filter(([k, q]) => q > 0 && byId[+k.split("|")[0]]?.usd).map(([k, qty]) => { const i = k.indexOf("|"); return { id: +k.slice(0, i), shade: k.slice(i + 1), qty }; });
+    if (!$("#sephName").value.trim()) { toast("اكتب الاسم"); return; }
+    $("#sephGo").disabled = true;
+    const { data, error } = await db.rpc("place_sephora_order", { p_items: items, p_name: $("#sephName").value.trim(), p_phone: $("#sephPhone").value.trim(), p_note: $("#sephNote").value.trim() });
+    if (error) { toast(/minimum/.test(error.message) ? `أقل طلب ${usd(mn)}` : /max/.test(error.message) ? `أكثر إشي ${mx} حبات من كل درجة` : "ما زبط، جرّب كمان مرة"); $("#sephGo").disabled = false; return; }
+    SEPH.cart = {}; sephSave();
+    b.innerHTML = `<h2>وصلنا طلبك المسبق ✓</h2><p>رقم الطلب <b>#${data[0].order_id}</b> · المجموع <b>${usd(data[0].total)}</b> (بدون الشحن والتوصيل).</p><p class="hint">رح نتواصل معك لترتيب الدفع المسبق، وبعد ما يوصلنا المبلغ منطلب البضاعة من سيفورا.</p><a class="btn" href="#/account">طلباتي</a>`;
+  });
+}
+
+// favourite brand (Sephora-style): pick one brand, 5% off it forever once delivered orders reach 3,000 (wholesale: 15,000 from that brand)
 async function favCard() {
-  const el = $("#favc"); if (!el || !profile || profile.role === "admin" || isTrader()) return;
+  const el = $("#favc"); if (!el || !profile || profile.role === "admin") return;
   const { data } = await db.rpc("my_fav"); FAV = data?.[0] || {};
-  const sp = +FAV.spent || 0, pc = Math.min(100, Math.round(sp / 30)), brands = [...new Set(ALL.map(p => p.b))].sort();
+  const need = +FAV.need || 3000, ws = need > 3000, sp = +FAV.spent || 0, pc = Math.min(100, Math.round(sp * 100 / need)), brands = [...new Set(ALL.map(p => p.b))].sort();
   const lock = FAV.changed_at && Date.parse(FAV.changed_at) + 30 * 864e5 > Date.now();
   el.innerHTML = `<div class="eyebrow">ماركتك المفضلة 💗</div><h3>${FAV.brand ? esc(FAV.brand) : "اختاري ماركتك"}</h3>
     <div class="bar"><i style="width:${pc}%"></i></div>
-    <p>${FAV.unlocked ? `<b>مفعّل ✓</b> خصم 5% دائم على كل منتجات ${esc(FAV.brand || "ماركتك")}.` : `لما مشترياتك توصل 3,000 ₪ بتاخدي خصم 5% دائم على ماركتك المفضلة. وصلتِ لـ ${money(sp)}، باقيلك ${money(3000 - sp)}.`}</p>
+    <p>${FAV.unlocked ? `<b>مفعّل ✓</b> خصم 5% دائم على كل منتجات ${esc(FAV.brand || "ماركتك")}.` : ws ? `لما مشترياتك جملة من ${esc(FAV.brand || "ماركتك المفضلة")} توصل ${money(need)} بتاخد خصم 5% دائم عليها. وصلت لـ ${money(sp)}، باقيلك ${money(Math.max(0, need - sp))}.` : `لما مشترياتك توصل ${money(need)} بتاخدي خصم 5% دائم على ماركتك المفضلة. وصلتِ لـ ${money(sp)}، باقيلك ${money(Math.max(0, need - sp))}.`}</p>
     ${lock ? `<small>بتقدري تغيّري الماركة مرة كل 30 يوم.</small>` : `<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="favSel" aria-label="الماركة المفضلة"><option value="">اختاري ماركة</option>${brands.map(b => `<option${b === FAV.brand ? " selected" : ""}>${esc(b)}</option>`).join("")}</select><button class="btn" type="button" id="favSave">احفظي</button></div><small>بتقدري تغيّريها مرة كل 30 يوم.</small>`}`;
   $("#favSave")?.addEventListener("click", async () => {
     const b = $("#favSel").value; if (!b) return;
@@ -1144,14 +1219,14 @@ async function ordersView() {
   $("#olist").outerHTML = error ? `<div class="empty">ما قدرنا نحمّل الطلبات.</div>` : !myOrders.length ? `<div class="empty">لسا ما في طلبات محفوظة.</div>`
     : `<div class="olist">${myOrders.map((o, i) => `<div class="ord"><div class="oh"><b>#${o.id}</b><span class="os ${o.status}">${OST[o.status]}</span><small>${new Date(o.created_at).toLocaleDateString("en-GB")}</small></div>
       ${trackHTML(o)}<ul>${o.items.map(it => `<li>${esc(it.brand)} – ${esc(it.name)}${it.shade ? " · " + esc(it.shade) : ""} × ${it.qty}</li>`).join("")}</ul>
-      <div class="of"><span>${o.total !== null ? money(o.total) : "السعر يتأكد"}</span><a class="btn ghost" href="invoice.html?id=${o.id}" target="_blank" rel="noopener">🧾 الفاتورة</a><button class="btn ghost" type="button" data-reorder="${i}">أعيدي الطلب</button></div></div>`).join("")}</div>`;
+      <div class="of"><span>${o.kind === "sephora" ? `سيفورا مسبق الدفع · ${usd(o.total)}` : o.total !== null ? money(o.total) : "السعر يتأكد"}</span>${o.kind === "sephora" ? "" : `<a class="btn ghost" href="invoice.html?id=${o.id}" target="_blank" rel="noopener">🧾 الفاتورة</a><button class="btn ghost" type="button" data-reorder="${i}">أعيدي الطلب</button>`}</div></div>`).join("")}</div>`;
   // restock requests with the shop's reply and expected date
   const { data: al } = await db.from("restock_alerts").select("*").order("created_at", { ascending: false });
   const { data: tk } = await db.from("tickets").select("*").order("created_at", { ascending: false }).limit(20);
   if (tk?.length) $("#acctBody").insertAdjacentHTML("beforeend", `<h2 style="margin-top:18px">💬 رسائلي</h2><div class="olist">${tk.map(t => `<div class="ord"><div class="oh"><b>${esc(t.body.slice(0, 80))}</b><small>${new Date(t.created_at).toLocaleDateString("en-GB")}</small></div>
     <p class="hint" style="margin:6px 0 0">${t.reply ? `💬 ${esc(t.reply)}` : "استلمنا رسالتك، رح نردّ قريب."}</p></div>`).join("")}</div>`);
   if (al?.length) $("#acctBody").insertAdjacentHTML("beforeend", `<h2 style="margin-top:18px">🔔 طلبات التوفير</h2><div class="olist">${al.map(a => { const p = byId[a.product_id];
-    return `<div class="ord"><div class="oh"><b>${esc(p ? p.b + " – " + p.n : "#" + a.product_id)}</b>${a.shade ? `<small>${esc(a.shade)}</small>` : ""}</div>
+    return `<div class="ord"><div class="oh"><b>${esc(p ? p.b + " – " + p.n : "#" + a.product_id)}</b>${a.shade ? `<small>${esc(a.shade)}</small>` : ""}<small>محجوز: ${a.qty || 1}</small></div>
       <p class="hint" style="margin:6px 0 0">${p && stockOf(p, a.shade) > 0 ? `✅ رجع متوفر! <a href="#/p/${p.id}">اطلبيه هلأ</a> · ` : ""}${a.reply ? `💬 ${esc(a.reply)}` : "استلمنا طلبك، رح نردّ عليكي قريب."}${a.eta ? ` · متوقع يتوفر <b dir="ltr">${new Date(a.eta).toLocaleDateString("en-GB")}</b>` : ""}</p></div>`; }).join("")}</div>`);
 }
 
@@ -1313,7 +1388,7 @@ function acctView(mode) {
     const st = { active: "حسابك فعّال. طلباتك بتنحفظ هون وبتقدري تعيديها بضغطة.", pending: "طلبك قيد المراجعة. رح نفعّل حسابك بأقرب وقت ونبلّغك.", approved: "حسابك مفعّل وأسعار الجملة ظاهرة لإلك.", rejected: "للأسف ما تمت الموافقة على الحساب. تواصلي معنا عالواتساب." }[profile.status];
     const nm = profile.shop_name || profile.full_name || "حسابي";
     b.innerHTML = `<div class="pcard"><span class="av">${esc(nm.trim()[0] || "T")}</span><div><h2>${esc(nm)}</h2><p>${st}</p></div></div>
-      <div class="tier" id="tier"></div><div class="tier" id="favc"></div><div class="mlist">${base}${row("spark", "Beauty Arcade", "نقاطك وألعابك وجوائزك", 'href="#/arcade"', "a")}${row("brands", "Tolay Club", "الدروبات والقبو السري وكوّني صندوقك", 'href="#/club"', "a")}${row("bag", "طلباتي", "تتبّعي طلباتك وأعيديها", 'type=button data-orders')}${row("spark", "برنامج PR", "للمؤثرات وصانعات المحتوى", "type=button data-pr")}${profile.role === "admin" ? row("shop", "لوحة التحكم", "إدارة المنتجات والطلبات", 'href="admin.html"', "a") : ""}${row("out", "تسجيل خروج", "", 'type=button id="logout"')}</div>`;
+      <div class="tier" id="tier"></div><div class="tier" id="favc"></div><div class="mlist">${base}${row("spark", "Beauty Arcade", "نقاطك وألعابك وجوائزك", 'href="#/arcade"', "a")}${row("brands", "Tolay Club", "الدروبات والقبو السري وكوّني صندوقك", 'href="#/club"', "a")}${row("bag", "طلباتي", "تتبّعي طلباتك وأعيديها", 'type=button data-orders')}${isTrader() ? row("bag", "طلب مسبق من سيفورا", "بسعر سيفورا، دفع مسبق، جملة بس", 'href="#/sephora"', "a") : ""}${row("spark", "برنامج PR", "للمؤثرات وصانعات المحتوى", "type=button data-pr")}${profile.role === "admin" ? row("shop", "لوحة التحكم", "إدارة المنتجات والطلبات", 'href="admin.html"', "a") : ""}${row("out", "تسجيل خروج", "", 'type=button id="logout"')}</div>`;
     tierCard(); favCard();
     return;
   }
@@ -1351,11 +1426,11 @@ function acctView(mode) {
     const m = $("#aMsg"); m.textContent = "لحظة…";
     const email = $("#aEmail").value.trim(), password = $("#aPass").value;
     if (signup) {
-      const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0], data: { ref: (() => { try { return localStorage.getItem("tolay-ref") || ""; } catch { return ""; } })(), account: cust ? "customer" : "merchant", full_name: $("#aName").value, shop_name: cust ? "" : $("#aShop").value, phone: $("#aPhone").value, city: $("#aCity").value } } });
+      const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0], data: { ref: (() => { try { return localStorage.getItem("tolay-ref") || ""; } catch { return ""; } })(), invite: INV(), account: cust ? "customer" : "merchant", full_name: $("#aName").value, shop_name: cust ? "" : $("#aShop").value, phone: $("#aPhone").value, city: $("#aCity").value } } });
       if (error) { m.textContent = error.message; return; }
       // accounts are confirmed on the server at signup, so log straight in
       if (!data.session && (await db.auth.signInWithPassword({ email, password })).error) { m.textContent = cust ? "انبعتلك إيميل تأكيد. أكّديه وبعدين ادخلي." : "انبعتلك إيميل تأكيد. أكّديه وبعدين ادخلي، وطلبك رح يتراجع ويتفعّل."; return; }
-      if (!cust) toast("انعمل حسابك ✓ أسعار الجملة بتفتح بعد موافقة الإدارة");
+      if (!cust) toast(INV() ? "انعمل حسابك ✓ أسعار الجملة مفتوحة إلك" : "انعمل حسابك ✓ أسعار الجملة بتفتح بعد موافقة الإدارة");
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) { m.textContent = "الإيميل أو كلمة السر غلط، أو الإيميل لسا مش مأكّد."; return; }
@@ -1380,7 +1455,10 @@ document.addEventListener("click", async e => {
   else if (d.redeem) { t.disabled = true; const { error } = await db.rpc("redeem", { p_reward: +d.redeem }); if (error) { toast("ما في نقاط كفاية"); t.disabled = false; return; } toast("انحجزت جائزتك ✓ بتوصلك مع الطلب الجاي"); arcadeView(); }
   else if (d.copyref !== undefined) { const v = t.previousElementSibling.value; try { await navigator.clipboard.writeText(v); toast("انتسخ الرابط ✓"); } catch { t.previousElementSibling.select(); } }
   else if (d.reorder !== undefined) { let n = 0; myOrders[+d.reorder].items.forEach(it => { const p = byId[it.id]; if (p && stockOf(p, it.shade) !== 0) { addToCart(p.id, it.shade, it.qty); n++; } }); toast(n ? "رجعت المنتجات للسلة ✓" : "المنتجات مش متوفرة حالياً"); if (n) location.hash = "#/cart"; }
-  else if (t.id === "notify") { if (!profile) { toast("سجّلي دخول عشان نبلّغك"); $("#pd").close(); location.hash = "#/account"; return; } const { error } = await db.from("restock_alerts").insert({ user_id: profile.id, product_id: pdState.id, shade: pdState.shade }); toast(error && error.code !== "23505" ? "ما زبط، جرّبي بعد شوي" : "تمام، رح نبلّغك لما يتوفر 🔔"); t.hidden = true; }
+  else if (t.id === "notify") { if (!profile) { toast("سجّلي دخول عشان نبلّغك"); $("#pd").close(); location.hash = "#/account"; return; } const row = { user_id: profile.id, product_id: pdState.id, shade: pdState.shade, qty: Math.max(1, Math.min(999, parseInt($("#notifyQ").value) || 1)) };
+    let { error } = await db.from("restock_alerts").insert(row);
+    if (error?.code === "23505") { await db.from("restock_alerts").delete().eq("user_id", row.user_id).eq("product_id", row.product_id).eq("shade", row.shade); ({ error } = await db.from("restock_alerts").insert(row)); }  // booked before: keep the new quantity
+    toast(error ? "ما زبط، جرّبي بعد شوي" : `انحجزلك ${row.qty} ✓ رح نبلّغك أول ما يتوفر 🔔`); if (!error) t.disabled = true; }
   else if (d.hunt) { if (!profile) { toast("لقيتيها! سجّلي دخول لتاخدي النقاط ✨"); return; } const { error } = await db.rpc("find_hidden", { p_product: +d.hunt }); toast(error ? "لقيتيها اليوم، رجعي بكرا" : "لقيتيها! +20 نقطة ✨"); t.remove(); }
   else if (t.id === "codeBtn") { const { data, error } = await db.rpc("use_code", { p_code: $("#codeIn").value }); toast(error ? "الكود مش صحيح أو استعملتيه" : `+${data} نقطة 🎉`); if (!error) arcadeView(); }
   else if (d.mem !== undefined) memFlip(t);
