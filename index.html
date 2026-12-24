@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://yaloojak2-ai.github.io/tolay-public/img/og.jpg?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Rubik:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1795000000">
+<link rel="stylesheet" href="style.css?v=1798150000">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}body.trader a[href="#/arcade"],body.trader .qbanner.arc:not(.club){display:none!important}</style>
 <script src="i18n.js?v=1793894897"></script>
 </head>
@@ -120,7 +120,9 @@
   <div class="total"><span>الإجمالي</span><span id="grand" class="price"></span></div>
   <label>الاسم<input id="cName" autocomplete="name"></label>
   <label>رقم الهاتف<input id="cPhone" type="tel" dir="ltr" autocomplete="tel" placeholder="05XXXXXXXX"></label>
+  <label id="savedL" hidden>عناويني<select id="cSaved"></select></label>
   <label>المدينة والعنوان<input id="cAddr" autocomplete="street-address"></label>
+  <label id="keepL" class="chk" hidden><input type="checkbox" id="cKeep" style="width:auto"> احفظي هالعنوان لطلباتك الجاية</label>
   <label>ملاحظات (اللون، الدرجة…)<textarea id="cNote" rows="2"></textarea></label>
   <a class="btn wa" id="send" href="#" target="_blank" rel="noopener">إرسال الطلب عبر واتساب</a>
   <div class="note">إذا ما فتح واتساب، ابعتي لنا على <span class="num" id="waNum2"></span></div>
@@ -685,8 +687,27 @@ function drawCart() {
   $("#total").textContent = !cart.length ? "—" : priced.length === cart.length ? money(Math.round(sum * 100) / 100) + (pct ? ` (بعد خصم ${DISC.tier} ${pct}%)` : "") + (CP.pct ? ` (بعد كود ${CP.code} −${CP.pct}%)` : "") : "يتأكد بالواتساب";
   cartSum = cart.length && priced.length === cart.length ? sum : null;
   shipView(); boxSum();
-  if (profile) { $("#cName").value ||= profile.full_name || ""; $("#cAddr").value ||= profile.city || ""; $("#cPhone").value ||= profile.phone || ""; }
+  if (profile) { $("#cName").value ||= profile.full_name || ""; $("#cPhone").value ||= profile.phone || ""; addrPick(); $("#cAddr").value ||= profile.city || ""; }
+  $("#keepL").hidden = !profile || profile.role === "admin";
 }
+// saved addresses (profiles.addresses, written only through set_my_addresses)
+let addrNew = false;  // she picked "new address": don't refill it
+const ADDR = () => Array.isArray(profile?.addresses) ? profile.addresses : [];
+function addrPick() {
+  const a = ADDR(), sel = $("#cSaved"); $("#savedL").hidden = !a.length;
+  if (!a.length) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">عنوان جديد</option>` + a.map((x, i) => `<option value="${i}">${esc(x.label || x.address)}</option>`).join("");
+  sel.value = cur !== "" && a[cur] ? cur : addrNew || $("#cAddr").value ? "" : "0";
+  if (sel.value !== "" && !$("#cAddr").value) addrUse(+sel.value);
+}
+function addrUse(i) { const x = ADDR()[i]; if (!x) return; $("#cAddr").value = x.address; $("#cZone").value = x.zone || ""; shipView(); }
+async function addrSave(list) {
+  const { error } = await db.rpc("set_my_addresses", { p: list });
+  if (error) { toast("ما انحفظ العنوان، جرّبي بعدين"); return false; }
+  profile.addresses = list; return true;
+}
+$("#cSaved").addEventListener("change", e => { addrNew = e.target.value === ""; if (addrNew) { $("#cAddr").value = ""; $("#cAddr").focus(); } else addrUse(+e.target.value); });
 $("#cApply").addEventListener("click", async () => {
   const code = $("#cCode").value.trim().toUpperCase(); if (!code) { CP = {}; drawCart(); return; }
   const { data, error } = await db.rpc("check_coupon", { p_code: code, p_phone: $("#cPhone").value.trim() || null });
@@ -713,6 +734,9 @@ $("#send").addEventListener("click", async e => {
   if (error && CP.code && /bad coupon/.test(error.message)) { win?.close(); CP = {}; drawCart(); toast("كود الخصم مش فعّال، شلناه. جرّبي ترسلي مرة ثانية"); return; }
   if (error && /insufficient stock/.test(error.message)) { win?.close(); toast("في كمية أكبر من المتوفر، عدّلي الكميات وجرّبي كمان مرة"); return; }
   const no = !error && data?.[0]?.order_id;
+  const ad = $("#cAddr").value.trim();
+  if (no && $("#cKeep").checked && ad.length >= 3 && !ADDR().some(x => x.address === ad) && ADDR().length < 5) {
+    addrSave([...ADDR(), { label: "", zone: $("#cZone").value, address: ad }]); $("#cKeep").checked = false; }
   if (error) toast("ما قدرنا نحفظ الطلب بالموقع، بس رح ينبعت عالواتساب ومنأكدلك هناك", 6000);
   const url = waLink(no);  // even if saving failed, the order still reaches WhatsApp
   if (win) win.location.href = url; else location.href = url;
@@ -1193,6 +1217,24 @@ function sephoraView() {
 }
 
 // favourite brand (Sephora-style): pick one brand, 5% off it forever once delivered orders reach 3,000 (wholesale: 15,000 from that brand)
+const ZNAME = { west: "الضفة الغربية", jer: "القدس", "48": "الداخل" };
+function addrCard() {
+  const el = $("#addrc"); if (!el || !profile || profile.role === "admin") return;
+  const a = ADDR();
+  el.innerHTML = `<div class="eyebrow">عناويني</div>
+    ${a.length ? a.map((x, i) => `<p>${x.label ? `<b>${esc(x.label)}</b> · ` : ""}${esc(x.address)} <small class="meta">${ZNAME[x.zone] || ""}</small> <button class="chip" type="button" data-adel="${i}" aria-label="احذفي العنوان">حذف</button></p>`).join("") : `<p class="meta">لسا ما حفظتي عنوان. احفظيه هون أو من السلة وقت الطلب.</p>`}
+    ${a.length < 5 ? `<form id="addrF" class="auth" style="padding:0">
+      <label>اسم العنوان (اختياري)<input id="aLbl" maxlength="40" placeholder="البيت، الشغل…"></label>
+      <label>المنطقة<select id="aZone"><option value="west">الضفة الغربية</option><option value="jer">القدس</option><option value="48">الداخل</option></select></label>
+      <label>المدينة والعنوان<input id="aAddr" required minlength="3" maxlength="300" autocomplete="street-address"></label>
+      <button class="btn ghost" type="submit">+ أضيفي العنوان</button></form>` : `<p class="meta">وصلتِ للحد: 5 عناوين.</p>`}`;
+  $("#addrF")?.addEventListener("submit", async e => {
+    e.preventDefault(); const ad = $("#aAddr").value.trim(); if (ad.length < 3) return;
+    if (await addrSave([...a, { label: $("#aLbl").value.trim(), zone: $("#aZone").value, address: ad }])) { toast("انحفظ العنوان ✓"); addrCard(); }
+  });
+  el.querySelectorAll("[data-adel]").forEach(bt => bt.addEventListener("click", async () => {
+    if (await addrSave(a.filter((_, i) => i !== +bt.dataset.adel))) { toast("انحذف العنوان"); addrCard(); } }));
+}
 async function favCard() {
   const el = $("#favc"); if (!el || !profile || profile.role === "admin") return;
   if (isTrader()) {
@@ -1410,8 +1452,8 @@ function acctView(mode) {
     const st = { active: "حسابك فعّال. طلباتك بتنحفظ هون وبتقدري تعيديها بضغطة.", pending: "طلبك قيد المراجعة. رح نفعّل حسابك بأقرب وقت ونبلّغك.", approved: "حسابك مفعّل وأسعار الجملة ظاهرة لإلك.", rejected: "للأسف ما تمت الموافقة على الحساب. تواصلي معنا عالواتساب." }[profile.status];
     const nm = profile.shop_name || profile.full_name || "حسابي";
     b.innerHTML = `<div class="pcard"><span class="av">${esc(nm.trim()[0] || "T")}</span><div><h2>${esc(nm)}</h2><p>${st}</p></div></div>
-      <div class="tier" id="tier"></div><div class="tier" id="favc"></div><div class="mlist">${base}${row("spark", "Beauty Arcade", "نقاطك وألعابك وجوائزك", 'href="#/arcade"', "a")}${row("brands", "Tolay Club", "الدروبات والقبو السري وكوّني صندوقك", 'href="#/club"', "a")}${row("bag", "طلباتي", "تتبّعي طلباتك وأعيديها", 'type=button data-orders')}${isTrader() ? row("bag", "طلب مسبق من سيفورا", "بسعر سيفورا، دفع مسبق، جملة بس", 'href="#/sephora"', "a") : ""}${row("spark", "برنامج PR", "للمؤثرات وصانعات المحتوى", "type=button data-pr")}${profile.role === "admin" ? row("shop", "لوحة التحكم", "إدارة المنتجات والطلبات", 'href="admin.html"', "a") : ""}${row("out", "تسجيل خروج", "", 'type=button id="logout"')}</div>`;
-    tierCard(); favCard();
+      <div class="tier" id="tier"></div><div class="tier" id="favc"></div><div class="tier" id="addrc"></div><div class="mlist">${base}${row("spark", "Beauty Arcade", "نقاطك وألعابك وجوائزك", 'href="#/arcade"', "a")}${row("brands", "Tolay Club", "الدروبات والقبو السري وكوّني صندوقك", 'href="#/club"', "a")}${row("bag", "طلباتي", "تتبّعي طلباتك وأعيديها", 'type=button data-orders')}${isTrader() ? row("bag", "طلب مسبق من سيفورا", "بسعر سيفورا، دفع مسبق، جملة بس", 'href="#/sephora"', "a") : ""}${row("spark", "برنامج PR", "للمؤثرات وصانعات المحتوى", "type=button data-pr")}${profile.role === "admin" ? row("shop", "لوحة التحكم", "إدارة المنتجات والطلبات", 'href="admin.html"', "a") : ""}${row("out", "تسجيل خروج", "", 'type=button id="logout"')}</div>`;
+    tierCard(); favCard(); addrCard();
     return;
   }
   if (!mode) {

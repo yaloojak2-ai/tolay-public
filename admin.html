@@ -1083,7 +1083,8 @@ function drawT() {
   $("#tRows").innerHTML = T.length ? T.map(t => `
     <tr><td>${esc(t.full_name)}</td><td>${esc(t.shop_name)}</td><td dir="ltr">${esc(t.phone)}</td><td>${esc(t.city)}</td><td dir="ltr">${esc(t.email)}</td>
     <td><span class="pill ${t.status}">${stName[t.status]}</span></td>
-    <td>${(() => { const v = lastMonthSpend(t.id); return `${TIERS.filter(x => v >= x[1]).at(-1)[0]}<small class="hint" style="display:block">${v.toLocaleString("en-US")} ₪</small>`; })()}</td>
+    <td>${(() => { const v = lastMonthSpend(t.id), auto = TIERS.filter(x => v >= x[1]).at(-1)[0];
+      return `<select data-tier="${t.id}" aria-label="مستوى التاجر" style="width:auto"><option value="">تلقائي: ${auto}</option>${TIERS.map(x => `<option${t.tier_override === x[0] ? " selected" : ""}>${x[0]}</option>`).join("")}</select><small class="hint" style="display:block">${v.toLocaleString("en-US")} ₪ الشهر الماضي</small>`; })()}</td>
     <td><select data-cls="${t.id}" aria-label="تصنيف التاجر" style="width:auto"><option value="">بدون تصنيف</option><option value="legacy"${t.trader_class === "legacy" ? " selected" : ""}>تاجر قديم</option><option value="new"${t.trader_class === "new" ? " selected" : ""}>تاجر جديد</option></select>
       <input type="number" min="0" max="50" dir="ltr" style="width:64px" value="${+t.extra_pct || ""}" data-xp="${t.id}" aria-label="خصم خاص">${t.invite ? `<small class="hint" style="display:block">رابط ${esc(t.invite)}</small>` : ""}</td>
     <td class="nm">${(PK[t.id] || []).map(b => `<span class="pill approved">${esc(b)} <button class="sm" type="button" data-pkdel="${esc(b)}" data-pku="${t.id}" aria-label="شيل امتياز ${esc(b)}">×</button></span>`).join(" ") || `<small class="hint">ولا ماركة</small>`}
@@ -1113,7 +1114,10 @@ async function loadPerks() { const { data } = await db.from("brand_perks").selec
 $("#tRows").addEventListener("click", async e => { const b = e.target.dataset.pkdel, u = e.target.dataset.pku; if (!b) return;
   if (!fail((await db.from("brand_perks").delete().eq("user_id", u).eq("brand", b)).error)) { toast("انشال الامتياز"); loadPerks(); } });
 $("#tRows").addEventListener("change", async e => {
-  const u = e.target.dataset.pkadd, c = e.target.dataset.cls;
+  const u = e.target.dataset.pkadd, c = e.target.dataset.cls, tu = e.target.dataset.tier;
+  if (tu) { const v = e.target.value || null;  // null = back to automatic
+    if (!fail((await db.from("profiles").update({ tier_override: v }).eq("id", tu)).error)) { const t = T.find(x => x.id === tu); if (t) t.tier_override = v; drawT(); toast(v ? `المستوى صار ${v} ✓` : "رجع المستوى تلقائي ✓"); }
+    return; }
   if (u && e.target.value) { if (!fail((await db.from("brand_perks").insert({ user_id: u, brand: e.target.value, by_admin: true })).error)) { toast("انضاف امتياز 5% ✓"); loadPerks(); } return; }
   if (c !== undefined) {
     // legacy = the settings' legacy % on the invoice, new = none; the % stays editable beside it
