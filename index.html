@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://yaloojak2-ai.github.io/tolay-public/img/og.jpg?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Rubik:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1798190000">
+<link rel="stylesheet" href="style.css?v=1798200000">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}body.trader a[href="#/arcade"],body.trader .qbanner.arc:not(.club){display:none!important}</style>
 <script src="i18n.js?v=1793894897"></script>
 </head>
@@ -220,7 +220,8 @@ const unit = (p, x = 1) => {
   const ws = isTrader() && has(p.w?.price), base = ws ? +p.w.price : has(p.pr) ? +p.pr : null; if (base === null) return null;
   const f = ws ? (1 - (+p.w.discount || 0) / 100) * (1 - (+profile.extra_pct || 0) / 100) : 1 - (+p.disc || 0) / 100;
   const lo = 1 - (ws ? p.wmax : p.rmax) / 100;
-  return Math.round(base * Math.max(f * (isFav(p) ? 0.95 : 1) * x, lo) * 100) / 100;
+  // whole shekels, rounded up so the profit guard still holds (place_order uses ceil too)
+  return Math.ceil(base * Math.max(f * (isFav(p) ? 0.95 : 1) * x, lo) - 1e-9);
 };
 // favourite-brand loyalty: 5% forever on one brand: retail after 3,000 delivered, wholesale after 15,000 from that brand (place_order applies it)
 const isFav = p => isTrader() ? PERKS.has(p.b) : FAV.unlocked && p.b === FAV.brand;
@@ -1584,6 +1585,6 @@ let tt; function toast(m, ms = 1800) { const el = $("#toast"); el.textContent = 
 load();
 </script>
 <script src="imgsearch.js?v=1793896933"></script>
-<script src="wholesale.js?v=2"></script>
+<script src="wholesale.js?v=3"></script>
 </body>
 </html>
