@@ -236,7 +236,7 @@ tr.late td{background:#fff1f1}
 
     <div class="panel" id="t-stock" hidden>
       <div class="kpis" id="kpis"></div>
-      <div class="bar"><input id="sq" type="search" placeholder="بحث…" style="flex:1 1 200px"><label class="hint"><input type="checkbox" id="sOnly" style="width:auto"> بس اللي إلها كمية</label></div>
+      <div class="bar"><input id="sq" type="search" placeholder="بحث… أو باركود" style="flex:1 1 200px"><button class="sm" type="button" id="sqScan" title="صوّر باركود القطعة وشوف شو هي">🤳 باركود</button><label class="hint"><input type="checkbox" id="sOnly" style="width:auto"> بس اللي إلها كمية</label></div>
       <p class="hint">اكتب الكمية وسعرها عليك هون مباشرة، وبتنحفظ لحالها لما تطلع من الخانة (بتصير خضرا). أسعار المفرق والجملة (بعد الخصم) بتيجي من صفحة المنتجات. القيمة بتنحسب من الكميات المعبّاية بس.</p>
       <div class="tbl"><table><thead><tr><th>المنتج</th><th>الدرجة</th><th>الكمية</th><th class="fin">سعرها عليّ</th><th>سعر المفرق بعد الخصم</th><th>سعر الجملة بعد الخصم</th><th class="fin">قيمتها عليّ</th><th>قيمتها مفرق</th><th>قيمتها جملة</th></tr></thead><tbody id="stRows"></tbody></table></div>
     </div>
@@ -471,6 +471,9 @@ tr.late td{background:#fff1f1}
         <label>أقل ربح للقطعة مفرق ₪<input name="guard_rmin" type="number" min="0" dir="ltr" placeholder="30"></label>
         <label>أقل ربح للقطعة جملة ₪<input name="guard_wmin" type="number" min="0" dir="ltr" placeholder="10"></label>
         <label>هامش الجملة المستهدف %<input name="guard_wtarget" type="number" min="0" max="90" dir="ltr" placeholder="20"></label>
+        <label>عرض الإطلاق للجملة<select name="ws_promo_on"><option value="1">شغّال</option><option value="0">موقّف</option></select></label>
+        <label>خصم العرض على الفاتورة ₪<input name="ws_promo_off" type="number" min="0" dir="ltr" placeholder="150"></label>
+        <label>من فاتورة جملة بقيمة ₪<input name="ws_promo_min" type="number" min="0" dir="ltr" placeholder="3500"></label>
         <label>خصم التاجر القديم %<input name="legacy_pct" type="number" min="0" max="50" dir="ltr" placeholder="10"></label>
         <label>امتياز الماركة للجملة بعد ₪<input name="brand_perk_need" type="number" min="0" dir="ltr" placeholder="15000"></label>
         <p class="hint full">أي خصم أو كود أو عرض بيوقف لحاله عند هالحدود، حسب تكلفة كل منتج. المنتج اللي ما إله تكلفة ما بيطبق عليه أي خصم.</p>
@@ -494,7 +497,7 @@ tr.late td{background:#fff1f1}
     <label>القسم<select name="category_id" id="eCat"></select></label>
     <label>الحجم<input name="size"></label>
     <label>SKU (رمز داخلي)<input name="sku" dir="ltr"></label>
-    <label>الباركود<input name="barcode" dir="ltr" inputmode="numeric"></label>
+    <label>الباركود<span style="display:flex;gap:6px"><input name="barcode" dir="ltr" inputmode="numeric" style="flex:1"><button class="sm" type="button" id="scanBc" title="صوّر الباركود">🤳</button></span></label>
     <div class="full"><div class="hint" style="margin-bottom:6px">الدرجات وألوانها (بتطلع بالتجربة المتحركة بصفحة المنتج)</div><div id="swList" class="swl"></div><button class="sm" type="button" id="addSw">+ درجة</button> <button class="sm" type="button" id="addSwImg" style="background:var(--p,#e5007d);color:#fff">🖼️ + درجة من صورة (بدون خلفية)</button><div class="hint">خانة الكمية جنب كل درجة: اتركها فاضية إذا ما بدك تتابع مخزونها، و0 يعني نفذت.</div></div>
     <label>الكمية المتوفرة (لمنتج بدون درجات)<input name="stock0" type="number" min="0" dir="ltr" placeholder="فاضي = ما بنتابع"></label>
     <label>تاريخ الوصول (بيطلع "وصل حديثاً" 30 يوم)<input name="arrived_at" type="date" dir="ltr"></label>
@@ -527,6 +530,7 @@ tr.late td{background:#fff1f1}
 <script src="config.js"></script>
 <script src="seed.js"></script>
 <script src="shades.js?v=3"></script>
+<script src="lib/scan.js?v=1"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -683,6 +687,12 @@ $("#cForm").addEventListener("submit", async e => {
   if (!fail((await db.from("settings").upsert(rows)).error)) toast("انحفظ ✓");
 });
 
+// barcodes: per shade (swatches[].barcode) else the product's; UPC-A and EAN-13 differ only by a leading 0
+const bcNorm = c => String(c || "").replace(/\D/g, "").replace(/^0+/, "");
+const bcOf = (p, k) => (p.swatches || []).find(s => s.name === k)?.barcode || p.barcode || "";
+const scanCode = async () => { toast("صوّر الباركود قريب وواضح…"); const c = await window.scanBarcode(); if (!c) toast("ما قدرت أقرأ الباركود، جرّب صورة أقرب وأوضح"); return c; };
+$("#sqScan").addEventListener("click", async () => { const c = await scanCode(); if (!c) return; $("#sq").value = c; $("#sOnly").checked = false; drawStock(); if (!drawStock.n) toast("الباركود " + c + " مش مسجّل على أي منتج"); });
+$("#scanBc").addEventListener("click", async () => { const c = await scanCode(); if (c) { $("#scanBc").closest("form").barcode.value = c; toast("انكتب الباركود ✓"); } });
 // stock and its value: one row per shade, quantities editable in place
 // selling price after discounts, the same way the store and place_order work: % capped by the profit guard, rounded up to a whole shekel
 const gset = (k, d) => SET[k] != null && SET[k] !== "" ? +SET[k] : d, LEG = () => gset("legacy_pct", 10);
@@ -699,11 +709,12 @@ function drawStock() {
     keys.forEach(k => {
       const n = k in st ? +st[k] || 0 : null, cost = CO[p.id], ret = sellR(p), wh = sellW(p);
       if (n) { units += n; if (cost != null && ret != null) vProfit += n * (ret - cost); if (cost != null && wh != null) vWProfit += n * (wh - cost); if (cost != null) vCost += n * cost; else noCost += n; if (ret != null) vRet += n * ret; if (wh != null) vWh += n * wh; }
-      if ((!q || `${p.brand} ${p.name} ${k}`.toLowerCase().includes(q)) && (!only || n)) rows.push({ p, k, n, cost, ret, wh });
+      if ((!q || `${p.brand} ${p.name} ${k}`.toLowerCase().includes(q) || bcOf(p, k) && bcNorm(bcOf(p, k)) === bcNorm(q)) && (!only || n)) rows.push({ p, k, n, cost, ret, wh });
     });
   });
   const m = v => money(Math.round(v * 100) / 100);
   $("#kpis").innerHTML = `<div><b>${units}</b><small>قطعة بالمخزون</small></div><div class="fin"><b>${m(vCost)}</b><small>قيمتها عليّ${noCost ? ` (${noCost} قطعة بدون تكلفة)` : ""}</small></div><div><b>${m(vRet)}</b><small>قيمتها بسعر المفرق بعد الخصم</small></div><div><b>${m(vWh)}</b><small>قيمتها بسعر الجملة بعد الخصم</small></div><div class="fin"><b>${m(vProfit)}</b><small>ربح متوقع بالمفرق بعد الخصم</small></div><div class="fin"><b>${m(vWProfit)}</b><small>ربح متوقع بالجملة بعد خصم التاجر القديم ${LEG()}%</small></div>`;
+  drawStock.n = rows.length;
   $("#stRows").innerHTML = rows.slice(0, 600).map(({ p, k, n, cost, ret, wh }) => `<tr><td class="nm pcard"><img src="${esc(p.image_url)}" alt="" loading="lazy"><span class="nmt">${esc(p.name)}<small>${esc(p.brand)}</small></span></td><td>${esc(k) || "—"}</td>
     <td><input type="number" min="0" dir="ltr" value="${n ?? ""}" data-sid="${p.id}" data-sk="${esc(k)}" style="width:80px" aria-label="الكمية"></td>
     <td class="fin"><input type="number" step="0.01" min="0" dir="ltr" value="${cost ?? ""}" data-cid="${p.id}" style="width:80px" aria-label="سعرها عليّ"></td><td>${ret != null ? m(ret) : "—"}</td><td>${wh != null ? m(wh) : "—"}</td><td class="fin">${n && cost != null ? m(n * cost) : "—"}</td><td>${n && ret != null ? m(n * ret) : "—"}</td><td>${n && wh != null ? m(n * wh) : "—"}</td></tr>`).join("") || `<tr><td colspan="9" class="hint">ما في نتائج.</td></tr>`;
@@ -979,11 +990,12 @@ $("#eDel").addEventListener("click", async () => {
 $("#newP").addEventListener("click", () => openEdit(null));
 function addSwRow(s = { name: "", hex: "#c25a5a" }) {
   const d = document.createElement("div");
-  d.innerHTML = `<input type="color" value="${esc(s.hex || "#c25a5a")}" aria-label="لون الدرجة" ${s.hex ? "" : 'title="ما في لون لهالدرجة لسا، اضغطي 📷 وصوّري العلبة أو التستر"'}><input type="text" value="${esc(s.name)}" placeholder="اسم الدرجة" aria-label="اسم الدرجة"><input type="number" min="0" value="${s.qty ?? ""}" placeholder="كمية" aria-label="الكمية" style="width:80px" dir="ltr"><button class="sm" type="button" data-pickc aria-label="خذ اللون من صورة" title="خذ اللون من صورة">📷</button><button class="sm" type="button" data-cut aria-label="صورة الدرجة بدون خلفية" title="ارفع صورة الدرجة: بتنشال الخلفية ويضل اللون">🖼️</button><img class="swcut" alt="" ${s.cut ? `src="${esc(s.cut)}"` : "hidden"} style="width:34px;height:34px;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0/10px 10px;border-radius:6px"><button class="sm" type="button" data-prod aria-label="صورة المنتج بهالدرجة" title="صورة المنتج الرسمية بهالدرجة (بتظهر كصورة رئيسية لما الزبونة تختار الدرجة)">📦</button><img class="swprod" alt="صورة المنتج" ${s.prod ? `src="${esc(s.prod)}"` : "hidden"} style="width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)"><span class="pill swmiss" ${s.vmiss && !s.prod ? "" : "hidden"} style="color:#d97706;border-color:#d97706;font-size:10px" title="ما في صورة منتج رسمية لهالدرجة، الزبونة بتشوف الصورة الأساسية">Missing Variant Image</span><button class="sm no" type="button" data-rmsw aria-label="حذف الدرجة">✕</button>`;
+  d.innerHTML = `<input type="color" value="${esc(s.hex || "#c25a5a")}" aria-label="لون الدرجة" ${s.hex ? "" : 'title="ما في لون لهالدرجة لسا، اضغطي 📷 وصوّري العلبة أو التستر"'}><input type="text" value="${esc(s.name)}" placeholder="اسم الدرجة" aria-label="اسم الدرجة"><input type="number" min="0" value="${s.qty ?? ""}" placeholder="كمية" aria-label="الكمية" style="width:80px" dir="ltr"><button class="sm" type="button" data-pickc aria-label="خذ اللون من صورة" title="خذ اللون من صورة">📷</button><button class="sm" type="button" data-bc aria-label="باركود الدرجة" title="${esc(s.barcode ? "باركود: " + s.barcode : "صوّر باركود هالدرجة")}">${s.barcode ? "✅" : "🤳"}</button><button class="sm" type="button" data-cut aria-label="صورة الدرجة بدون خلفية" title="ارفع صورة الدرجة: بتنشال الخلفية ويضل اللون">🖼️</button><img class="swcut" alt="" ${s.cut ? `src="${esc(s.cut)}"` : "hidden"} style="width:34px;height:34px;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0/10px 10px;border-radius:6px"><button class="sm" type="button" data-prod aria-label="صورة المنتج بهالدرجة" title="صورة المنتج الرسمية بهالدرجة (بتظهر كصورة رئيسية لما الزبونة تختار الدرجة)">📦</button><img class="swprod" alt="صورة المنتج" ${s.prod ? `src="${esc(s.prod)}"` : "hidden"} style="width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)"><span class="pill swmiss" ${s.vmiss && !s.prod ? "" : "hidden"} style="color:#d97706;border-color:#d97706;font-size:10px" title="ما في صورة منتج رسمية لهالدرجة، الزبونة بتشوف الصورة الأساسية">Missing Variant Image</span><button class="sm no" type="button" data-rmsw aria-label="حذف الدرجة">✕</button>`;
   d.querySelector("[data-rmsw]").onclick = () => d.remove();
   if (!s.hex) d.dataset.nohex = "1";
   d._m = { hex: s.hex ? s.hex.toLowerCase() : null, src: s.src, conf: s.conf, cut: s.cut, prod: s.prod, vmiss: s.vmiss, sku: s.sku, barcode: s.barcode, code: s.code, orig: s.orig, imgs: s.imgs };
   d.querySelector("[data-cut]").onclick = () => uploadCut(d);
+  d.querySelector("[data-bc]").onclick = async e => { const c = await scanCode(); if (!c) return; d._m.barcode = c; e.target.textContent = "✅"; e.target.title = "باركود: " + c; toast("باركود الدرجة: " + c + " (احفظ المنتج)"); };
   d.querySelector("[data-prod]").onclick = () => uploadProd(d);
   d.querySelector("[type=color]").addEventListener("input", e => { delete d.dataset.nohex; });
   d.querySelector("[data-pickc]").onclick = () => pickColor(d.querySelector("[type=color]"));

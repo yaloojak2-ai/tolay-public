@@ -22,7 +22,7 @@
 </head>
 <body>
 <div class="pbar" id="pbar" hidden><span id="pbTxt">👑 عروض الإطلاق بتنتهي بعد</span><a class="cd" href="#/offers" data-pcd aria-label="الوقت الباقي للعرض"></a></div>
-<div class="mbar sbar"><span>🚚 توصيل مجاني للضفة والقدس للطلبات فوق 200 ₪ · الداخل 30 ₪ · الدفع عند الاستلام</span></div>
+<div class="mbar sbar"><span>🚚 توصيل مجاني للضفة والقدس فوق 200 ₪ لأصحاب الحسابات · الداخل 30 ₪ · الدفع عند الاستلام</span></div>
 <div class="wholesale-bar" id="wBar" hidden>وضع التاجر: أسعار الجملة ظاهرة لإلك · <a href="#/quick">⚡ طلب الجملة السريع</a></div>
 <header class="top"><div class="wrap">
   <a class="logo" href="#/" aria-label="Tolay Makeup"><b>TOLAY</b><small>MAKEUP</small></a>
@@ -65,7 +65,7 @@
       <div><i>🇺🇸</i><b>مستوردة من أمريكا</b><small>كل قطعة من متاجر أمريكية معتمدة</small></div>
       <div><i>🔍</i><b>افحصي قبل ما تدفعي</b><small>بتفتحي طلبك قدام الشوفير وبعدها بتدفعي</small></div>
       <div><i>💵</i><b>الدفع عند الاستلام</b><small>كاش للشوفير، بدون بطاقة</small></div>
-      <div><i>🚚</i><b>توصيل لكل البلاد</b><small>مجاني للضفة والقدس فوق 200 ₪، الداخل 30 ₪</small></div>
+      <div><i>🚚</i><b>توصيل لكل البلاد</b><small>مجاني للضفة والقدس فوق 200 ₪ لأصحاب الحسابات، الداخل 30 ₪</small></div>
       <div><i>💬</i><b>خدمة بعد البيع</b><small>واتساب، تتبع الطلب، واسألي Tolay</small></div>
     </div>
   </section>
@@ -109,7 +109,7 @@
 <section class="page" id="pg-quick" hidden></section>
 <section class="page" id="pg-cart" hidden><div class="wrap cartpg">
   <div class="pghead"><h2 id="cartTitle">سلة الطلب</h2></div>
-  <div class="dinfo"><b>أسعار التوصيل</b><span>الضفة 20 · القدس 30 · مجاناً للضفة والقدس فوق 200 ₪ · الداخل 30</span></div>
+  <div class="dinfo"><b>أسعار التوصيل</b><span id="dinfoT">الضفة 20 · القدس 30 · مجاناً للضفة والقدس فوق 200 ₪ لأصحاب الحسابات · الداخل 30</span></div>
   <div class="lines" id="lines"></div>
   <button type="button" class="btn ghost" id="wsSaveBtn" data-ws-save hidden>💾 احفظي الطلب وارجعي له لاحقاً</button>
   <label>منطقة التوصيل<select id="cZone"><option value="">اختاري المنطقة</option><option value="west">الضفة الغربية</option><option value="jer">القدس</option><option value="48">الداخل</option></select></label>
@@ -164,7 +164,7 @@
 <section class="page" id="pg-about" hidden><div class="wrap arcpg">
   <div class="eyebrow">عن تولاي</div><h2>مين إحنا</h2>
   <p>Tolay Makeup متجر مكياج وعناية وعطور أصلية، كل قطعة مستوردة من أمريكا. بنبيع للزبائن بالمفرق، وللمحلات بأسعار جملة بعد اعتماد حسابهم.</p>
-  <h3 class="arch">التوصيل</h3><ul class="meta howto"><li>الضفة: 20 ₪، ومجاناً للطلبات فوق 200 ₪</li><li>القدس: 30 ₪، ومجاناً للطلبات فوق 200 ₪</li><li>الداخل: 30 ₪</li><li>الدفع كاش عند الاستلام</li></ul>
+  <h3 class="arch">التوصيل</h3><ul class="meta howto"><li>الضفة: 20 ₪، ومجاناً للطلبات فوق 200 ₪</li><li>القدس: 30 ₪، ومجاناً للطلبات فوق 200 ₪</li><li>الداخل: 30 ₪</li><li>التوصيل المجاني لزباين المفرق اللي عندهم حساب (فتح الحساب مجاني)</li><li>طلبات الجملة: التوصيل مش مجاني</li><li>الدفع كاش عند الاستلام</li></ul>
   <h3 class="arch" id="contactUs">تواصلي معنا</h3><p class="meta">للطلبات والأسئلة واتساب، ومنرد بأسرع وقت.</p><a class="btn" id="waBtn" href="#" target="_blank" rel="noopener">راسلينا واتساب</a>
 </div></section>
 <section class="page" id="pg-policy" hidden><div class="wrap arcpg">
@@ -245,7 +245,7 @@ const okHex = s => /^#[0-9a-f]{6}$/i.test(s.hex || "");
 const byLight = sw => sw.every(s => !okHex(s)) ? sw : [...sw.filter(okHex).sort((a, b) => lum(b.hex) - lum(a.hex)), ...sw.filter(s => !okHex(s))];
 const shadesOf = p => swatchesOf(p).map(s => s.name);
 // swatches with colours from the admin; plain comma-separated names as a fallback (no colour yet)
-const swatchesOf = p => p.sw.length ? byLight(p.sw) : p.s && !p.s.includes("ألوان متعددة") && !p.s.includes("درجات") ? p.s.split(/,\s*/).map(name => ({ name, hex: null })) : [];
+const swatchesOf = p => (p.sw.length ? byLight(p.sw) : p.s && !p.s.includes("ألوان متعددة") && !p.s.includes("درجات") ? p.s.split(/,\s*/).map(name => ({ name, hex: null })) : []).sort((a, b) => (stockOf(p, a.name) === 0) - (stockOf(p, b.name) === 0));
 const FIN = { matte: "Matte", satin: "Satin", gloss: "Gloss", shimmer: "Shimmer" };
 const dotsHTML = p => { const s = p.sw.filter(x => x.hex); return s.length ? `<div class="dots">${s.slice(0, 6).map(x => `<i style="--c:${esc(x.hex)}" title="${esc(x.name)}"></i>`).join("")}${s.length > 6 ? `<small>+${s.length - 6}</small>` : ""}</div>` : ""; };
 // the % the customer really gets (product/brand discount, fav brand, trader %, perks), after the profit guard
@@ -393,7 +393,7 @@ function paint() {
   const slides = [
     slide("s1", "From U.S.A ♡", `<span class="latin">Tolay <em>Makeup</em></span>`, esc(S.hero_text || "مكياج وعناية وعطور أصلية 100% من أمريكا."), "تسوّقي الآن", "#/shop", imgs(ALL.filter(p => p.featured).length >= 3 ? pool.filter(p => p.featured) : pool)),
     slide("s2", "مختارات سيفورا", `كل منتجات <em class="latin">Sephora</em> بأسعار حصرية`, "أشهر الماركات اللي بتلاقيها بسيفورا أمريكا، أصلية وبأسعار ما بتلاقيها بمحل تاني.", "اكتشفي الماركات", "#/brands", imgs(pool.filter(p => lux.includes(p.b)).sort((x, y) => lux.indexOf(x.b) - lux.indexOf(y.b)).filter((p, i, l) => l.findIndex(q => q.b === p.b) === i))),
-    slide("s3", "توصيل وعروض", `توصيل مجاني <em>فوق 200 ₪</em>`, `للضفة والقدس على كل طلب فوق 200 ₪، والداخل 30 ₪ بس.${maxD ? ` وخصومات لحد ${maxD}%.` : ""} والدفع عند الاستلام.`, "شوفي العروض", "#/offers", imgs([...pool].sort((x, y) => (+y.disc || 0) - (+x.disc || 0) || y.id - x.id))),
+    slide("s3", "توصيل وعروض", `توصيل مجاني <em>فوق 200 ₪</em>`, `للضفة والقدس على كل طلب فوق 200 ₪ لأصحاب الحسابات، والداخل 30 ₪ بس.${maxD ? ` وخصومات لحد ${maxD}%.` : ""} والدفع عند الاستلام.`, "شوفي العروض", "#/offers", imgs([...pool].sort((x, y) => (+y.disc || 0) - (+x.disc || 0) || y.id - x.id))),
     slide("s4", "وصل حديثاً", `شو <em>وصل جديد؟</em>`, "آخر المنتجات اللي نزلت عنا، شوفيها قبل ما تخلص.", "شوفي الجديد", "#/new", newest.length >= 2 ? newest : imgs([...pool].sort((x, y) => y.id - x.id))),
   ];
   $("#slides").innerHTML = slides.join("");
@@ -654,15 +654,21 @@ let cart = [], CP = {};
 try { cart = JSON.parse(localStorage.getItem("tolay-cart") || "[]"); } catch {}
 const save = () => { try { localStorage.setItem("tolay-cart", JSON.stringify(cart)); } catch {} };
 let cartSum = null;
-// same rule as place_order on the server: free for the West Bank and Jerusalem from 200 of products, inside (48) always 30
+// same rule as place_order on the server: free for the West Bank and Jerusalem from 200 of products, only for retail customers with an account; wholesale always pays; inside (48) always 30
 const FREE_MIN = 200, ZFEE = { west: 20, jer: 30, 48: 30 };
-const zoneFee = () => { const z = $("#cZone").value; return !z ? null : z !== "48" && cartSum !== null && cartSum >= FREE_MIN ? 0 : ZFEE[z]; };
+const freeOK = () => !!profile && !isTrader();
+const zoneFee = () => { const z = $("#cZone").value; return !z ? null : freeOK() && z !== "48" && cartSum !== null && cartSum >= FREE_MIN ? 0 : ZFEE[z]; };
+// wholesale launch offer: fixed amount off the invoice from a minimum (settings ws_promo_*; place_order applies the same)
+const WSP = () => ({ on: isTrader() && S.ws_promo_on !== "0", min: +S.ws_promo_min || 3500, off: +S.ws_promo_off || 150 });
+const promoOff = () => { const w = WSP(); return w.on && cartSum !== null && cartSum >= w.min ? w.off : 0; };
 function shipView() {
   const fee = zoneFee();
   $("#ship").textContent = fee === null ? "اختاري المنطقة" : fee === 0 ? "مجاني 🎉" : money(fee);
   const z = $("#cZone").value, gap = cartSum === null ? 0 : FREE_MIN - cartSum;
-  $("#freeHint").textContent = z !== "48" && cart.length && gap > 0 ? `ضيفي بـ ${money(Math.ceil(gap))} كمان والتوصيل للضفة والقدس بصير مجاني 🚚` : "";
-  $("#grand").textContent = fee === null || !cart.length ? "—" : cartSum === null ? "يتأكد بالواتساب" : money(cartSum + fee);
+  const w = WSP(), po = promoOff();
+  $("#freeHint").innerHTML = !cart.length ? "" : w.on ? (po ? `🎉 عرض الإطلاق: خصم ${money(po)} على الفاتورة` : cartSum !== null ? `🎉 عرض الإطلاق: ضيف بـ ${money(Math.ceil(w.min - cartSum))} كمان وبتاخد خصم ${money(w.off)} على الفاتورة` : "")
+    : isTrader() || z === "48" ? "" : !profile ? `🚚 التوصيل المجاني (فوق ${FREE_MIN} ₪) لأصحاب الحسابات بس. <a href="#/account">افتحي حساب مجاني</a>، بياخد أقل من دقيقة.` : gap > 0 ? `ضيفي بـ ${money(Math.ceil(gap))} كمان والتوصيل للضفة والقدس بصير مجاني 🚚` : "";
+  $("#grand").textContent = fee === null || !cart.length ? "—" : cartSum === null ? "يتأكد بالواتساب" : money(cartSum - po + fee) + (po ? ` (بعد خصم ${money(po)})` : "");
 }
 $("#cZone").addEventListener("change", shipView);
 $("#cPay").addEventListener("change", () => drawCart());
@@ -675,6 +681,7 @@ function drawCart() {
   cart = cart.filter(l => byId[l.id]);
   cart.forEach(l => l.qty = Math.max(l.qty, minQty(byId[l.id])));
   $("#cartTitle").textContent = isTrader() ? "طلب جملة" : "سلة الطلب";
+  if (isTrader()) { const w = WSP(); $(".sbar span").textContent = w.on ? `🎉 عرض الإطلاق للجملة: خصم ${money(w.off)} على كل فاتورة من ${money(w.min)} · التوصيل للجملة مش مجاني` : "🚚 التوصيل للجملة: الضفة 20 · القدس 30 · الداخل 30 ₪"; $("#dinfoT").textContent = "طلبات الجملة: الضفة 20 · القدس 30 · الداخل 30 (التوصيل مش مجاني)"; }
   const cn = cart.reduce((a, l) => a + l.qty, 0);
   document.querySelectorAll(".cartN").forEach(e => { e.textContent = cn; e.hidden = !cn; });
   $("#lines").innerHTML = cart.length ? cart.map((l, i) => { const p = byId[l.id], u = unit(p); return `
@@ -914,7 +921,7 @@ function pdStock() {
   document.querySelectorAll("#pdBody .sw").forEach(x => x.classList.toggle("oos", stockOf(p, x.dataset.shade) === 0));
   b.disabled = n === 0 || !canBuy(p); b.textContent = !canBuy(p) ? "الدروب بيفتح قريباً" : n === 0 ? (pdState.shade ? "هالدرجة غير متوفرة حالياً" : "غير متوفر حالياً") : "أضيفي للسلة";
   $("#notifyW").hidden = !(n === 0 || !canBuy(p)); $("#notify").disabled = false; $("#askP").href = "#/help/" + p.id;
-  $("#stk").textContent = n === 0 ? "خلصت، احجزي كميتك ورح نبلّغك أول ما توصل" : n === null ? "" : n <= 3 ? `باقي ${n} بس` : `متوفر ${n} قطعة`;
+  $("#stk").textContent = n === 0 ? "خلصت، احجزي كميتك ورح نبلّغك أول ما توصل" : n === null ? "" : !isTrader() ? "متوفر ✓" : n <= 3 ? `باقي ${n} بس` : `متوفر ${n} قطعة`;
 }
 
 // "complete the look": one product from each of three complementary sections, picked by id so it stays stable
@@ -1098,7 +1105,7 @@ async function clubView() {
   const VA = (vp.data || []).map(toP); VA.forEach(p => { p.w = WS[p.id]; byId[p.id] = p; });
   const my = Object.fromEntries((vt.data || []).map(v => [v.battle_id, v.pick]));
   const left = p => { const v = Object.values(p.st); return v.length ? v.reduce((a, n) => a + (+n || 0), 0) : null; };
-  const dropHTML = p => { const soon = dropState(p) === "soon", n = left(p); return `<div class="dropc">${cardHTML(p)}<div class="cd">${soon ? `بيفتح بعد <b data-cd="${p.ds}"></b>` : p.de ? `بيسكّر بعد <b data-cd="${p.de}"></b>` : "متوفر لحد ما يخلص"}${n !== null ? `<small>باقي ${n} قطعة</small>` : ""}</div></div>`; };
+  const dropHTML = p => { const soon = dropState(p) === "soon", n = left(p); return `<div class="dropc">${cardHTML(p)}<div class="cd">${soon ? `بيفتح بعد <b data-cd="${p.ds}"></b>` : p.de ? `بيسكّر بعد <b data-cd="${p.de}"></b>` : "متوفر لحد ما يخلص"}${n !== null && isTrader() ? `<small>باقي ${n} قطعة</small>` : ""}</div></div>`; };
   const battleHTML = x => {
     const A = byId[x.a], B = byId[x.b]; if (!A || !B) return "";
     const open = !x.resolved && Date.parse(x.ends_at) > Date.now(), mine = my[x.id];
@@ -1314,7 +1321,7 @@ function helpView(arg) {
   if (p && !$("#askQ").value) { $("#askQ").value = `${p.b} ${p.n}`; answer(); }
 }
 const FAQ = [
-  [/توصيل|شحن|delivery|بيوصل|بتوصل/, () => `🚚 التوصيل: الضفة 20 ₪ · القدس 30 ₪، ومجاناً للتنتين لما الطلب فوق 200 ₪ · الداخل 30 ₪. بيوصل عادةً خلال 1-3 أيام عمل، وبتقدري تتبعي طلبك من <a href="#/track">هون</a>.`],
+  [/توصيل|شحن|delivery|بيوصل|بتوصل/, () => `🚚 التوصيل: الضفة 20 ₪ · القدس 30 ₪، ومجاناً للتنتين لما الطلب فوق 200 ₪ · الداخل 30 ₪. بيوصل عادةً خلال 1-3 أيام عمل، وبتقدري تتبعي طلبك من <a href="#/track">هون</a>. التوصيل المجاني لأصحاب الحسابات بس، والجملة توصيلها مش مجاني.`],
   [/دفع|كاش|فيزا|visa|pay/, () => "💵 الدفع كاش عند الاستلام، وبتقدري تفحصي الطلب قبل ما تدفعي."],
   [/ارجاع|إرجاع|استرجاع|ترجيع|return/, () => "↩️ ما في إرجاع بعد الاستلام، عشان هيك افحصي الطلب قدام المندوب. إذا في مشكلة، ابعتيلنا تحت مع صورة ومنحلّها."],
   [/اصلي|أصلي|original|تقليد/, () => "✅ كل منتجاتنا أصلية 100% ومستوردة من متاجر أمريكية معتمدة."],
@@ -1463,7 +1470,7 @@ function acctView(mode) {
   if (!mode) {
     b.innerHTML = `<div class="pcard"><span class="av">${IC.user}</span><div><h2>أهلاً فيكِ في Tolay</h2><p>إذا عندك محل، ادخلي كتاجرة لتشوفي أسعار الجملة.</p></div></div>
       <div class="mlist">${base}${row("user", "تسجيل دخول", "لزبائن المفرق والتجار", 'type=button data-mode="login"')}${row("user", "حساب جديد للزبائن", "تابعي طلباتك وأعيديها بضغطة", 'type=button data-mode="csignup"')}${row("shop", "طلب حساب جملة", "للمحلات وأصحاب المتاجر، بموافقة الإدارة", 'type=button data-mode="signup"')}</div>
-      <p class="dnote">التوصيل مجاني للضفة والقدس فوق 200 ₪ · الداخل 30 ₪</p>`;
+      <p class="dnote">التوصيل مجاني للضفة والقدس فوق 200 ₪ لأصحاب الحسابات · الداخل 30 ₪</p>`;
     return;
   }
   const cust = mode === "csignup", signup = mode === "signup" || cust;
