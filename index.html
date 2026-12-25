@@ -1166,17 +1166,18 @@ async function tierCard() {
     <small>المستوى بينحسب من الطلبات اللي تم تسليمها بالشهر اللي قبله.</small>`;
 }
 
-// wholesale invite link (#/w/CODE): old wholesale customers sign up already approved, with the link's extra discount
+// wholesale invite link (#/w/CODE): old wholesale customers sign up with the link's extra discount, opened after admin approval
 const INV = () => { try { return localStorage.getItem("tolay-invite") || ""; } catch { return ""; } };
 async function inviteView(code) {
   const b = $("#invBody"); code = String(code || "").trim().toUpperCase();
   const { data: pct } = code ? await db.rpc("invite_info", { p_code: code }) : { data: null };
   if (pct === null || pct === undefined) { b.innerHTML = `<h2>الرابط مش شغّال</h2><p class="hint">الرابط انتهى أو مش صحيح. تواصل معنا على واتساب.</p>`; return; }
   try { localStorage.setItem("tolay-invite", code); } catch {}
-  const done = isTrader() && profile?.invite === code;
+  const done = isTrader() && profile?.invite === code, wait = !done && profile?.invite === code;
   b.innerHTML = `<div class="eyebrow">دعوة جملة خاصة</div><h2>أهلاً فيك من جديد 🤝</h2>
-    <p>هالرابط لزبائن الجملة القدامى بس. حسابك بينفتح جملة على طول${+pct ? `، ومعه <b>خصم إضافي ${+pct}%</b> على أسعار الجملة` : ""}.</p>
+    <p>هالرابط لزبائن الجملة القدامى بس. حسابك بينفتح جملة بعد موافقة الإدارة${+pct ? `، ومعه <b>خصم إضافي ${+pct}%</b> على أسعار الجملة` : ""}.</p>
     ${done ? `<p><b>مفعّل ✓</b></p><a class="btn" href="#/quick">ابدأ طلب جملة</a>`
+      : wait ? `<p><b>طلبك وصلنا ⏳</b> رح نراجعه ونفعّل حسابك بأقرب وقت.</p>`
       : profile ? `<button class="btn" type="button" id="invClaim">فعّل حساب الجملة</button>`
       : `<button class="btn" type="button" id="invNew">افتح حساب جملة</button> <button class="chip" type="button" id="invLogin">عندي حساب، بدي أدخل</button>`}`;
   $("#invNew")?.addEventListener("click", () => { location.hash = "#/account"; setTimeout(() => acctView("signup"), 50); });
@@ -1184,7 +1185,7 @@ async function inviteView(code) {
   $("#invClaim")?.addEventListener("click", async () => {
     const { error } = await db.rpc("claim_invite", { p_code: code });
     if (error) { toast("ما زبط، تواصل معنا"); return; }
-    toast("تفعّل حساب الجملة ✓"); await loadSession(); render(); drawCart(); inviteView(code);
+    toast("وصل طلبك ✓ رح نفعّله بعد المراجعة"); await loadSession(); render(); drawCart(); inviteView(code);
   });
 }
 
@@ -1503,9 +1504,9 @@ function acctView(mode) {
     if (signup) {
       const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0], data: { ref: (() => { try { return localStorage.getItem("tolay-ref") || ""; } catch { return ""; } })(), invite: INV(), account: cust ? "customer" : "merchant", full_name: $("#aName").value, shop_name: cust ? "" : $("#aShop").value, phone: $("#aPhone").value, city: $("#aCity").value } } });
       if (error) { m.textContent = error.message; return; }
-      // accounts are confirmed on the server at signup, so log straight in
+      // every account confirms its email first (only the owner is confirmed on the server)
       if (!data.session && (await db.auth.signInWithPassword({ email, password })).error) { m.textContent = cust ? "انبعتلك إيميل تأكيد. أكّديه وبعدين ادخلي." : "انبعتلك إيميل تأكيد. أكّديه وبعدين ادخلي، وطلبك رح يتراجع ويتفعّل."; return; }
-      if (!cust) toast(INV() ? "انعمل حسابك ✓ أسعار الجملة مفتوحة إلك" : "انعمل حسابك ✓ أسعار الجملة بتفتح بعد موافقة الإدارة");
+      if (!cust) toast("انعمل حسابك ✓ أسعار الجملة بتفتح بعد موافقة الإدارة");
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) { m.textContent = "الإيميل أو كلمة السر غلط، أو الإيميل لسا مش مأكّد."; return; }
