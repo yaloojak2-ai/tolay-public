@@ -663,7 +663,7 @@ const WSP = () => ({ on: isTrader() && S.ws_promo_on !== "0", min: +S.ws_promo_m
 const promoOff = () => { const w = WSP(); return w.on && cartSum !== null && cartSum >= w.min ? w.off : 0; };
 function shipView() {
   const fee = zoneFee();
-  $("#ship").textContent = fee === null ? "اختاري المنطقة" : fee === 0 ? "مجاني 🎉" : money(fee);
+  $("#ship").textContent = !cart.length ? "—" : fee === null ? "اختاري المنطقة" : fee === 0 ? "مجاني 🎉" : money(fee);
   const z = $("#cZone").value, gap = cartSum === null ? 0 : FREE_MIN - cartSum;
   const w = WSP(), po = promoOff();
   $("#freeHint").innerHTML = !cart.length ? "" : w.on ? (po ? `🎉 عرض الإطلاق: خصم ${money(po)} على الفاتورة` : cartSum !== null ? `🎉 عرض الإطلاق: ضيف بـ ${money(Math.ceil(w.min - cartSum))} كمان وبتاخد خصم ${money(w.off)} على الفاتورة` : "")
@@ -1502,6 +1502,7 @@ function acctView(mode) {
     const m = $("#aMsg"); m.textContent = "لحظة…";
     const email = $("#aEmail").value.trim(), password = $("#aPass").value;
     if (signup) {
+      if ($("#aPhone").value.replace(/\D/g, "").length < 9) { m.textContent = "رقم الهاتف ناقص، اكتبي الرقم كامل (مثل 059XXXXXXX)"; $("#aPhone").focus(); return; }
       const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0], data: { ref: (() => { try { return localStorage.getItem("tolay-ref") || ""; } catch { return ""; } })(), invite: INV(), account: cust ? "customer" : "merchant", full_name: $("#aName").value, shop_name: cust ? "" : $("#aShop").value, phone: $("#aPhone").value, city: $("#aCity").value } } });
       if (error) { m.textContent = error.message; return; }
       // every account confirms its email first (only the owner is confirmed on the server)
@@ -1511,7 +1512,7 @@ function acctView(mode) {
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) { m.textContent = "الإيميل أو كلمة السر غلط، أو الإيميل لسا مش مأكّد."; return; }
     }
-    await loadSession(); render(); drawCart(); acctView();
+    location.reload();  // prices, cards and home rows all depend on who is signed in
   });
 }
 
@@ -1584,7 +1585,7 @@ document.addEventListener("click", async e => {
   else if (d.rm !== undefined) { cart.splice(+d.rm, 1); save(); drawCart(); }
   else if (d.q !== undefined) { const l = cart[+d.q]; l.qty += +d.d; if (l.qty < minQty(byId[l.id])) cart.splice(+d.q, 1); save(); drawCart(); }
   else if (d.mode !== undefined) acctView(d.mode || undefined);
-  else if (t.id === "logout") { await db.auth.signOut(); await loadSession(); render(); drawCart(); acctView(); }
+  else if (t.id === "logout") { await db.auth.signOut(); location.reload(); }
   else if (d.close !== undefined) t.closest("dialog").close();
 });
 document.querySelectorAll("dialog").forEach(dl => dl.addEventListener("click", e => { if (e.target === dl) dl.close(); }));
