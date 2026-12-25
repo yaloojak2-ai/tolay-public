@@ -96,7 +96,7 @@ function quickView() {
   pg.innerHTML = `<div class="wrap"><div class="pghead"><h2>طلب الجملة السريع</h2><small>${list.length} منتج</small></div>
     <div class="wsf"><input id="wsQ" type="search" placeholder="دوّري بين المنتجات" value="${esc(wsQ)}"><select id="wsCat"><option value="">كل الأقسام</option>${CATS.map(c => `<option${c.s === wsCat ? " selected" : ""}>${esc(c.s)}</option>`).join("")}</select></div>
     <div id="wsSaved"></div>
-    ${list.map(p => { const n = wsTotal(p.id); return `<details class="wsp" data-wsd="${p.id}"${open.has(String(p.id)) || n ? " open" : ""}><summary><img src="${esc(p.img)}" alt=""><span><small class="latin">${esc(p.b)}</small>${esc(p.n)}<em>${wsList(p).length} درجة · ${money(unit(p))}</em></span><b class="wsbadge" data-ws-b="${p.id}">${n || ""}</b></summary>${wsWidget(p)}</details>`; }).join("") || `<p class="meta">ما في منتجات بهالفلتر.</p>`}
+    ${list.map(p => { const n = wsTotal(p.id); return `<details class="wsp" data-wsd="${p.id}"${open.has(String(p.id)) || n ? " open" : ""}><summary><img src="${esc(p.img)}" alt=""><span><small class="latin">${esc(p.b)}</small>${esc(p.n)}<em>${wsList(p).length} درجة · ${unit(p) < +p.w?.price ? `<b class="wsoff">${money(unit(p))}</b> <s>${money(p.w.price)}</s>` : money(unit(p))}</em></span><b class="wsbadge" data-ws-b="${p.id}">${n || ""}</b></summary>${wsWidget(p)}</details>`; }).join("") || `<p class="meta">ما في منتجات بهالفلتر.</p>`}
     </div><div class="wsbar" id="wsBar2" hidden></div>`;
   wsBar(); wsSaved();
 }
