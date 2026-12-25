@@ -370,8 +370,8 @@ const badgesHTML = p => soldOut(p) ? `<span class="nb out">نفذ</span>` : drop
   : `<span class="bdg">${effPct(p) > 0 ? `<i class="bd-d latin">-${effPct(p)}%</i>` : ""}${BEST.slice(0, 10).includes(p) ? `<i class="bd-b">الأكثر مبيعاً</i>` : ""}${lastPieces(p) ? `<i class="bd-x">آخر قطع</i>` : ""}${limited(p) ? `<i class="bd-l">إصدار محدود</i>` : ""}${p.isNew ? `<i class="bd-n">وصل حديثاً</i>` : ""}</span>`;
 // "last pieces": tracked stock of 1 to 3 left in total
 const lastPieces = p => { const v = Object.values(p.st || {}).map(n => +n || 0); if (!v.length) return false; const t = v.reduce((a, n) => a + n, 0); return t > 0 && t <= 3; };
-// Tolay Coins she earns on this item once delivered (same rate the database uses)
-const ptsHTML = p => { const u = unit(p), n = u ? Math.floor(u * (S.coin_rate ? +S.coin_rate : 0.1)) : 0; return n > 0 ? `<div class="pts">${IC.gift}اجمعي <b>${n}</b> نقطة</div>` : ""; };
+// Tolay Coins she earns on this item once delivered (same rate the database uses); traders earn none
+const ptsHTML = p => { if (isTrader()) return ""; const u = unit(p), n = u ? Math.floor(u * (S.coin_rate ? +S.coin_rate : 0.1)) : 0; return n > 0 ? `<div class="pts">${IC.gift}اجمعي <b>${n}</b> نقطة</div>` : ""; };
 const useHTML = p => { const st = (window.USE || {})[(window.USE_ID || {})[p.id] || (window.USE_CAT || {})[p.cat]]; return st ? `<details class="pusage" open><summary>💡 طريقة الاستخدام</summary><ol>${st.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>` : ""; };
 const starsHTML = (id, big) => { const r = RATE[id]; return r ? `<div class="stars${big ? " big" : ""}" aria-label="${r.avg} من 5"><span style="--v:${r.avg / 5 * 100}%"></span><b>${r.avg}</b><small>(${r.n} تقييم)</small></div>` : ""; };
 let si = 0, slideTimer;
