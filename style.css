@@ -905,3 +905,9 @@ dialog#pd.full{overflow-x:hidden}
 .coinrules ul{margin:0 0 8px;padding-inline-start:18px;line-height:1.8}
 .policy p{line-height:1.8}
 #freeHint{margin:4px 0;color:#0a7a3d;font-weight:600}
+
+/* discounts: original price black and struck, discounted price red (retail and wholesale) */
+.price s,.wprice s,.price.wprice s{color:#111;text-decoration:line-through;text-decoration-thickness:1.5px;opacity:1}
+.price.wprice.off{color:#e0002a}
+.card .bdg .bd-d{background:#e0002a;color:#fff}
+.stage .pdoff{position:absolute;top:14px;inset-inline-end:14px;z-index:3;background:#e0002a;color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:5px 12px;box-shadow:0 4px 14px rgba(224,0,42,.35)}
