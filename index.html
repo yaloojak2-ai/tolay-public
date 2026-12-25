@@ -268,7 +268,7 @@ async function load() {
     db.from("brand_discounts").select("brand,pct"),
     db.from("price_guard").select("product_id,rmax,wmax"),
   ]);
-  // brand discount from the admin: the bigger of it and the product's own discount (same as place_order)
+  // retail discount: the biggest of product %, brand %, and (auto mode, default on) the product's safe max, same as place_order
   const BDISC = Object.fromEntries((bdr?.data || []).map(r => [r.brand, +r.pct || 0]));
   // profit guard: no row = no safe discount; table missing (old database) = no cap
   GUARD = gr?.error ? null : Object.fromEntries((gr?.data || []).map(r => [r.product_id, r]));
@@ -281,7 +281,7 @@ async function load() {
   const SD = window.SEED || {}, catMedia = Object.fromEntries((cats || []).map(c => [c.id, Object.keys(c.media || {}).length ? c.media : SD.media?.[c.name] || {}]));
   const NEW = new Set((SD.add || []).map(a => a.name));
   const swOf = p => ((p.swatches || []).length ? p.swatches : SD.swatches?.[p.name] || []).map(s => ({ ...s, img: s.img || SD.img?.[p.name]?.[s.name] || "", vid: s.vid || SD.vid?.[p.name]?.[s.name] || "" }));
-  toP = p => ({ id: p.id, sku: p.sku || "", bc: p.barcode || "", disc: Math.min(Math.max(+p.discount || 0, BDISC[p.brand] || 0), gOf(p.id, "rmax")), rmax: gOf(p.id, "rmax"), wmax: gOf(p.id, "wmax"), ds: p.drop_start ? Date.parse(p.drop_start) : null, de: p.drop_end ? Date.parse(p.drop_end) : null, worth: +p.worth || 0, usd: +p.sephora_usd || null, st: p.stock || {}, b: p.brand, n: p.name, s: p.shades, z: p.size, d: p.description, pr: p.retail_price, img: p.image_url ? p.image_url + (p.image_url.includes("?") ? "&" : "?") + "v=1793640000" : p.image_url, featured: p.featured, cat: catName[p.category_id] || "", sw: swOf(p), gal: (p.gallery || []).map(g => g.url).filter(Boolean), fin: p.finish || SD.finish?.[p.name] || "", viz: catViz[p.category_id] || "photo", isNew: (p.arrived_at && Date.now() - Date.parse(p.arrived_at) < 30 * 864e5) || NEW.has(p.name), media: SD.pvid?.[p.name] ? { ...catMedia[p.category_id], video: SD.pvid[p.name] } : catMedia[p.category_id] || {} });
+  toP = p => ({ id: p.id, sku: p.sku || "", bc: p.barcode || "", disc: Math.min(Math.max(+p.discount || 0, BDISC[p.brand] || 0, S.auto_rdisc === "0" ? 0 : gOf(p.id, "rmax")), gOf(p.id, "rmax")), rmax: gOf(p.id, "rmax"), wmax: gOf(p.id, "wmax"), ds: p.drop_start ? Date.parse(p.drop_start) : null, de: p.drop_end ? Date.parse(p.drop_end) : null, worth: +p.worth || 0, usd: +p.sephora_usd || null, st: p.stock || {}, b: p.brand, n: p.name, s: p.shades, z: p.size, d: p.description, pr: p.retail_price, img: p.image_url ? p.image_url + (p.image_url.includes("?") ? "&" : "?") + "v=1793640000" : p.image_url, featured: p.featured, cat: catName[p.category_id] || "", sw: swOf(p), gal: (p.gallery || []).map(g => g.url).filter(Boolean), fin: p.finish || SD.finish?.[p.name] || "", viz: catViz[p.category_id] || "photo", isNew: (p.arrived_at && Date.now() - Date.parse(p.arrived_at) < 30 * 864e5) || NEW.has(p.name), media: SD.pvid?.[p.name] ? { ...catMedia[p.category_id], video: SD.pvid[p.name] } : catMedia[p.category_id] || {} });
   // vault products load on the Club page only; finished drops leave the store
   ALL = prods.filter(p => !p.vault && !(p.drop_end && Date.parse(p.drop_end) < Date.now())).map(toP);
   byId = Object.fromEntries(ALL.map(p => [p.id, p]));
