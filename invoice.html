@@ -22,6 +22,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{background:var(--ink);color:#fff;font-weight:500;padding:8px;text-align:start}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 td small{display:block;color:var(--muted)}
+td img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fafafa}
+td s{color:var(--muted);font-size:12px;display:block}
+.red{color:#d0021b}
+.co{font-size:12px;color:var(--muted);margin-top:6px;direction:rtl}
 .n{text-align:center;white-space:nowrap}
 .sum{margin-top:14px;margin-inline-start:auto;width:min(320px,100%)}
 .sum div{display:flex;justify-content:space-between;padding:5px 0}
@@ -41,7 +45,7 @@ button.g{background:#fff;color:var(--ink);border:1px solid var(--ink)}
 </style>
 </head>
 <body>
-<div class="bar"><button type="button" onclick="print()">طباعة / حفظ PDF</button><button class="g" type="button" onclick="history.length > 1 ? history.back() : close()">رجوع</button></div>
+<div class="bar"><button type="button" onclick="print()">تنزيل PDF / طباعة</button><button type="button" id="png">تنزيل صورة</button><button class="g" type="button" onclick="history.length > 1 ? history.back() : close()">رجوع</button></div>
 <main class="inv" id="inv"><p class="msg">لحظة…</p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -59,7 +63,7 @@ const money = n => n === null || n === undefined ? "يتأكد" : `${Number(n).t
     // shipping label: what the driver needs, big enough to read on a parcel
     const cod = o.total == null ? null : Math.max(0, Math.round((o.total - (+o.paid || 0)) * 100) / 100);
     document.title = `ملصق شحن #${o.id}`;
-    el.className = "inv lbl";
+    el.className = "inv lbl"; document.getElementById("png").hidden = true;
     el.innerHTML = `<div class="logo" style="font-size:22px">TOLAY<small>MAKEUP</small></div>
       <div class="meta">طلب <b dir="ltr">#${o.id}</b> · ${lines.reduce((a, it) => a + it.qty, 0)} قطعة · <span dir="ltr">${new Date(o.created_at).toLocaleDateString("en-GB")}</span></div>
       <div class="to">${esc(o.name)}</div><span class="ph">${esc(o.phone || "")}</span>
@@ -73,9 +77,14 @@ const money = n => n === null || n === undefined ? "يتأكد" : `${Number(n).t
     document.head.appendChild(sc);
     return;
   }
+  // photos of the products (public read) and the shop's WhatsApp number for the header
+  const ids = [...new Set(lines.map(it => it.id))];
+  const [{ data: ps }, { data: st }] = await Promise.all([db.from("products").select("id,image_url").in("id", ids), db.from("settings").select("value").eq("key", "whatsapp").maybeSingle()]);
+  const img = Object.fromEntries((ps || []).map(p => [p.id, p.image_url])), wa = st?.value || "";
+  const before = lines.reduce((a, it) => a + (it.list != null ? +it.list : +it.unit || 0) * it.qty, 0);  // older orders have no list price: counted at the paid price
   el.innerHTML = `
     <div class="top">
-      <div class="logo">TOLAY<small>MAKEUP · FROM U.S.A</small></div>
+      <div><div class="logo">TOLAY<small>MAKEUP · FROM U.S.A</small></div><div class="co">منتجات أصلية من أمريكا · <span dir="ltr">tolaymakeup.store</span>${wa ? ` · واتساب <span dir="ltr">+${esc(wa)}</span>` : ""}</div></div>
       <div style="text-align:end"><h1>فاتورة ${o.kind === "wholesale" ? "جملة" : "مفرق"}</h1>
         <div class="meta">رقم <b dir="ltr">#${o.id}</b> · <span dir="ltr">${new Date(o.created_at).toLocaleDateString("en-GB")}</span></div></div>
     </div>
@@ -84,18 +93,26 @@ const money = n => n === null || n === undefined ? "يتأكد" : `${Number(n).t
       <div><b>العنوان</b>${esc(o.address || "—")}${o.note ? `<br><small class="meta">ملاحظة: ${esc(o.note)}</small>` : ""}</div>
     </div>
     <table>
-      <thead><tr><th class="n">#</th><th>الصنف</th><th class="n">العدد</th><th class="n">السعر</th><th class="n">المجموع</th></tr></thead>
-      <tbody>${lines.map((it, i) => `<tr><td class="n">${i + 1}</td><td>${esc(it.name)}<small>${esc(it.brand)}${it.shade ? " · " + esc(it.shade) : ""}</small></td>
-        <td class="n">${it.qty}</td><td class="n">${money(it.unit)}</td><td class="n">${it.unit == null ? "يتأكد" : money(Math.round(it.unit * it.qty * 100) / 100)}</td></tr>`).join("")}</tbody>
+      <thead><tr><th class="n">#</th><th class="n">الصورة</th><th>الصنف</th><th class="n">الكمية</th><th class="n">سعر القطعة</th><th class="n">المجموع</th></tr></thead>
+      <tbody>${lines.map((it, i) => { const off = it.list != null && it.unit != null && +it.list > +it.unit; return `<tr><td class="n">${i + 1}</td><td class="n">${img[it.id] ? `<img src="${esc(img[it.id])}" alt="" crossorigin="anonymous">` : ""}</td><td>${esc(it.name)}<small>${esc(it.brand)}${it.shade ? " · " + esc(it.shade) : ""}</small></td>
+        <td class="n">${it.qty}</td><td class="n">${off ? `<s>${money(it.list)}</s><b class="red">${money(it.unit)}</b>` : money(it.unit)}</td><td class="n">${it.unit == null ? "يتأكد" : money(Math.round(it.unit * it.qty * 100) / 100)}</td></tr>`; }).join("")}</tbody>
     </table>
     <div class="sum">
+      ${before > +o.subtotal ? `<div><span>المجموع قبل الخصم</span><b><s>${money(before)}</s></b></div><div><span>خصم المنتجات</span><b class="red">−${money(before - o.subtotal)}</b></div>` : ""}
       <div><span>مجموع المنتجات (${lines.reduce((a, it) => a + it.qty, 0)} قطعة)</span><b>${money(o.subtotal)}</b></div>
-      ${+o.discount ? `<div><span>خصم مستوى ${esc(o.tier || "")}</span><b>−${money(o.discount)}</b></div>` : ""}
+      ${+o.discount ? `<div><span>خصومات إضافية (عرض / كود / مستوى)</span><b class="red">−${money(o.discount)}</b></div>` : ""}
+      ${o.subtotal != null && (before > +o.subtotal || +o.discount) ? `<div><span>المجموع بعد الخصم</span><b>${money(o.subtotal - (+o.discount || 0))}</b></div>` : ""}
       <div><span>التوصيل</span><b>${money(o.delivery)}</b></div>
       <div class="tot"><span>المجموع الكلي</span><span>${money(o.total)}</span></div>
       <div class="meta"><span>طريقة الدفع</span><span>${o.payment === "credit" ? "دين / أقساط" : "كاش عند الاستلام"}</span></div>
     </div>
-    <p class="foot">شكراً لاختيارك Tolay Makeup 💗 منتجات أصلية من أمريكا</p>`;
+    <p class="foot">شكراً لاختيارك Tolay Makeup 💗 منتجات أصلية من أمريكا · الدفع عند الاستلام وفحص الطلب قدام الشوفير</p>`;
+  document.getElementById("png").onclick = () => {
+    const sc = document.createElement("script"); sc.src = "lib/html2canvas.min.js";
+    sc.onload = async () => { const c = await html2canvas(el, { useCORS: true, scale: 2, backgroundColor: "#fff" });
+      const a = document.createElement("a"); a.download = `Tolay-Makeup-invoice-${o.id}.png`; a.href = c.toDataURL("image/png"); a.click(); };
+    document.head.appendChild(sc);
+  };
 })();
 </script>
 </body>
