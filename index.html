@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://yaloojak2-ai.github.io/tolay-public/img/og.jpg?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Rubik:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1798200000">
+<link rel="stylesheet" href="style.css?v=1798300000">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}body.trader a[href="#/arcade"],body.trader .qbanner.arc:not(.club){display:none!important}</style>
 <script src="i18n.js?v=1793894897"></script>
 </head>
@@ -46,7 +46,7 @@
     <div class="bstrip" id="bstrip" aria-label="الماركات"></div>
     <div class="ticker" aria-label="روابط سريعة"><div class="track"><a href="#/new">وصل حديثاً</a><a href="#/club">دروب الأسبوع</a><a href="#/offers">عروض حصرية</a><a href="#/club">صناديق المفاجآت</a><a href="#/box">كوّني صندوقك</a><a href="#/surprise">فاجئيني</a><a href="#/arcade">العبي واربحي</a><a tabindex="-1" aria-hidden="true" href="#/new">وصل حديثاً</a><a tabindex="-1" aria-hidden="true" href="#/club">دروب الأسبوع</a><a tabindex="-1" aria-hidden="true" href="#/offers">عروض حصرية</a><a tabindex="-1" aria-hidden="true" href="#/club">صناديق المفاجآت</a><a tabindex="-1" aria-hidden="true" href="#/box">كوّني صندوقك</a><a tabindex="-1" aria-hidden="true" href="#/surprise">فاجئيني</a><a tabindex="-1" aria-hidden="true" href="#/arcade">العبي واربحي</a></div></div>
     <nav class="qbtns" aria-label="تسوّقي حسب">
-      <a href="#/offers" class="hot">🔥 العروض</a><a href="#/new">✨ وصل حديثاً</a><a href="#/g/وجه">وجه</a><a href="#/g/عيون">عيون</a><a href="#/shop/الشفاه">شفاه</a><a href="#/shop/العناية بالبشرة">عناية</a><a href="#/shop/العطور">عطور</a><a href="#/shop/أدوات المكياج">أدوات</a><a href="#/club">صناديق المفاجآت</a><a href="#/out">⛔ اللي خلص</a>
+      <a href="#/offers" class="hot">🔥 HOT SALE</a><a href="#/new">✨ وصل حديثاً</a><a href="#/g/وجه">وجه</a><a href="#/g/عيون">عيون</a><a href="#/shop/الشفاه">شفاه</a><a href="#/shop/العناية بالبشرة">عناية</a><a href="#/shop/العطور">عطور</a><a href="#/shop/أدوات المكياج">أدوات</a><a href="#/club">صناديق المفاجآت</a><a href="#/out">⛔ اللي خلص</a>
     </nav>
   </div>
   <section class="rowsec wrap" id="reels" hidden>
@@ -57,6 +57,10 @@
     <div class="ptabs" role="tablist"><button type="button" role="tab" data-pick="trend">🔥 ترند</button><button type="button" role="tab" data-pick="best">⭐ الأكثر مبيعاً</button><button type="button" role="tab" data-pick="new">✨ جديد لدينا</button></div>
     <div class="hrow g3" id="pickRow"></div>
     <button class="btn ghost morebtn" type="button" data-more>عرض المزيد</button>
+  </section>
+  <section class="rowsec wrap" id="hot" hidden>
+    <div class="rowhead"><div><div class="eyebrow latin">HOT SALE 🔥</div><h2 id="hotH">أقوى العروض</h2></div><a class="more" href="#/offers">عرض الكل ‹</a></div>
+    <div class="hrow g3" id="hotRow"></div>
   </section>
   <section class="rowsec wrap why" aria-labelledby="whyH">
     <div class="rowhead"><h2 id="whyH">ليش تشتري من Tolay؟</h2><a class="more" href="#/policy">سياسة الاستبدال والإرجاع ‹</a></div>
@@ -145,6 +149,7 @@
 </div></section>
 <section class="page" id="pg-beauty" hidden><div class="wrap arcpg" id="beautyBody"></div></section>
 <section class="page" id="pg-sephora" hidden><div class="wrap arcpg" id="sephBody"></div></section>
+<section class="page" id="pg-levels" hidden><div class="wrap arcpg" id="lvBody"></div></section>
 <section class="page" id="pg-invite" hidden><div class="wrap arcpg" id="invBody"></div></section>
 <section class="page" id="pg-help" hidden><div class="wrap arcpg">
   <div class="eyebrow latin">Ask Tolay</div><h2>اسألي Tolay 💬</h2>
@@ -191,6 +196,7 @@
 
 <dialog id="imgS" class="full"><button class="back" type="button" data-close aria-label="رجوع">→ رجوع</button><div class="wrap" id="imgSBody"></div></dialog>
 <dialog id="splash" class="small splash"><button class="x" type="button" data-close aria-label="إغلاق">✕</button><div id="splashBody"></div></dialog>
+<dialog id="okd" class="small"><button class="x" type="button" data-close aria-label="إغلاق">✕</button><div class="auth" id="okdBody"></div></dialog>
 <dialog id="reel" class="reelpl"><button class="x" type="button" data-close aria-label="إغلاق">✕</button><div id="reelBody"></div></dialog>
 <dialog id="pd" class="full"><button class="back" type="button" data-pdback aria-label="رجوع">→ رجوع</button><div class="pd" id="pdBody"></div></dialog>
 
@@ -210,7 +216,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let PERKS = new Set(), TR = null, GUARD = null, S = {}, CATS = [], ALL = [], byId = {}, profile = null, WS = {}, DISC = { pct: 0 }, FAV = {}, VM = false, toP, HID = null, BEST = [], RATE = {}, REELS = [], TOPQ = [];
+let TR = null, GUARD = null, S = {}, CATS = [], ALL = [], byId = {}, profile = null, WS = {}, DISC = { pct: 0 }, FAV = {}, VM = false, toP, HID = null, BEST = [], RATE = {}, REELS = [], TOPQ = [];
 const isTrader = () => profile && profile.status === "approved";
 const money = n => `${Number(n).toLocaleString("en-US")} ${S.currency || ""}`.trim();
 const has = n => n !== null && n !== undefined && n !== "";
@@ -218,13 +224,15 @@ const has = n => n !== null && n !== undefined && n !== "";
 const off = (v, d) => Math.round(Number(v) * (100 - (+d || 0))) / 100;  // price after a % discount
 const unit = (p, x = 1) => {
   const ws = isTrader() && has(p.w?.price), base = ws ? +p.w.price : has(p.pr) ? +p.pr : null; if (base === null) return null;
-  const f = ws ? (1 - (+p.w.discount || 0) / 100) * (1 - (+profile.extra_pct || 0) / 100) : 1 - (+p.disc || 0) / 100;
+  const f = ws ? (1 - (+p.w.discount || 0) / 100) * (1 - xpOf(profile) / 100) : 1 - (+p.disc || 0) / 100;
   const lo = 1 - (ws ? p.wmax : p.rmax) / 100;
   // whole shekels, rounded up so the profit guard still holds (place_order uses ceil too)
   return Math.ceil(base * Math.max(f * (isFav(p) ? 0.95 : 1) * x, lo) - 1e-9);
 };
 // favourite-brand loyalty: 5% forever on one brand: retail after 3,000 delivered, wholesale after 15,000 from that brand (place_order applies it)
-const isFav = p => isTrader() ? PERKS.has(p.b) : FAV.unlocked && p.b === FAV.brand;
+const isFav = p => FAV.unlocked && p.b === FAV.brand;  // one picked brand, for retail and wholesale
+// old-trader % only until extra_until (the server checks the same)
+const xpOf = pf => pf && (!pf.extra_until || Date.parse(pf.extra_until) > Date.now()) ? +pf.extra_pct || 0 : 0;
 // stock: a product with no stock entries is not tracked (always available);
 // once it tracks stock, a shade with no entry counts as sold out (place_order checks the same)
 const tracked = p => !!p.st && Object.keys(p.st).length > 0;
@@ -299,7 +307,7 @@ async function load() {
 
 async function loadSession() {
   const { data: { session } } = await db.auth.getSession();
-  profile = null; WS = {}; DISC = { pct: 0 }; FAV = {}; VM = false; TR = null; PERKS = new Set();
+  profile = null; WS = {}; DISC = { pct: 0 }; FAV = {}; VM = false; TR = null;
   if (session) {
     const { data } = await db.from("profiles").select("*").eq("id", session.user.id).single();
     profile = data;
@@ -309,7 +317,6 @@ async function loadSession() {
       const { data: dd } = await db.rpc("my_discount");  // level discount, decided on the server
       DISC = dd?.[0] || { pct: 0 };
       const { data: tr } = await db.rpc("my_trader"); TR = tr || null;
-      PERKS = new Set((TR?.brands || []).filter(b => b.perk).map(b => b.brand));
     }
     const { data: fv } = await db.rpc("my_fav"); FAV = fv?.[0] || {};
     const { data: vm } = await db.rpc("vault_member");
@@ -393,13 +400,19 @@ function paint() {
   const slides = [
     slide("s1", "From U.S.A ♡", `<span class="latin">Tolay <em>Makeup</em></span>`, esc(S.hero_text || "مكياج وعناية وعطور أصلية 100% من أمريكا."), "تسوّقي الآن", "#/shop", imgs(ALL.filter(p => p.featured).length >= 3 ? pool.filter(p => p.featured) : pool)),
     slide("s2", "مختارات سيفورا", `كل منتجات <em class="latin">Sephora</em> بأسعار حصرية`, "أشهر الماركات اللي بتلاقيها بسيفورا أمريكا، أصلية وبأسعار ما بتلاقيها بمحل تاني.", "اكتشفي الماركات", "#/brands", imgs(pool.filter(p => lux.includes(p.b)).sort((x, y) => lux.indexOf(x.b) - lux.indexOf(y.b)).filter((p, i, l) => l.findIndex(q => q.b === p.b) === i))),
-    slide("s3", "توصيل وعروض", `توصيل مجاني <em>فوق 200 ₪</em>`, `للضفة والقدس على كل طلب فوق 200 ₪ لأصحاب الحسابات، والداخل 30 ₪ بس.${maxD ? ` وخصومات لحد ${maxD}%.` : ""} والدفع عند الاستلام.`, "شوفي العروض", "#/offers", imgs([...pool].sort((x, y) => (+y.disc || 0) - (+x.disc || 0) || y.id - x.id))),
+    isTrader() ? slide("s3", "عروض الجملة", `خصم <em>${money(WSP().off)}</em> على الفاتورة`, `على كل فاتورة جملة من ${money(WSP().min)}، بينزل لحاله بالسلة. التوصيل للجملة مش مجاني: الضفة 20 · القدس 30 · الداخل 30 ₪.`, "ابدأ طلب جملة", "#/quick", imgs([...pool].sort((x, y) => effPct(y) - effPct(x))))
+      : slide("s3", "توصيل وعروض", `توصيل مجاني <em>فوق 200 ₪</em>`, `للضفة والقدس على كل طلب فوق 200 ₪ لأصحاب الحسابات، والداخل 30 ₪ بس.${maxD ? ` وخصومات لحد ${maxD}%.` : ""} والدفع عند الاستلام.`, "شوفي العروض", "#/offers", imgs([...pool].sort((x, y) => (+y.disc || 0) - (+x.disc || 0) || y.id - x.id))),
+    isTrader() ? "" : slide("s1", "ولاء Tolay 💗", `خصم <em>5% دائم</em> على ماركتك`, "اختاري ماركة وحدة بتحبيها، ولما مشترياتك توصل 3,000 ₪ بتاخدي خصم 5% دائم على كل منتجاتها.", profile ? "اختاري ماركتك" : "افتحي حساب واختاري", "#/account", imgs([...pool].sort(() => Math.random() - 0.5))),
     slide("s4", "وصل حديثاً", `شو <em>وصل جديد؟</em>`, "آخر المنتجات اللي نزلت عنا، شوفيها قبل ما تخلص.", "شوفي الجديد", "#/new", newest.length >= 2 ? newest : imgs([...pool].sort((x, y) => y.id - x.id))),
   ];
   $("#slides").innerHTML = slides.join("");
+  if (isTrader()) { const d = [...document.querySelectorAll(".whyg small")].find(e => e.textContent.includes("200")); if (d) d.textContent = "الضفة 20 · القدس 30 · الداخل 30 ₪ (التوصيل للجملة مش مجاني)"; }
   $("#sdots").innerHTML = slides.map((_, i) => `<button type="button" data-slide="${i}" aria-label="شريحة ${i + 1}"></button>`).join("");
   slideTo(0);
   clearInterval(slideTimer); slideTimer = setInterval(() => { if (!document.hidden && !$("#pg-home").hidden && !$("#slider").matches(":hover,:focus-within")) slideTo(si + 1); }, 5000);
+  // HOT SALE: biggest real discounts first (all are 50% or less, the profit guard caps them)
+  const hot = withImg(ALL.filter(p => !soldOut(p) && effPct(p) > 0)).sort((x, y) => effPct(y) - effPct(x)).slice(0, 12);
+  $("#hot").hidden = !hot.length; $("#hotH").textContent = hot.length ? `خصومات لحد ${effPct(hot[0])}%` : ""; $("#hotRow").innerHTML = hot.map(cardHTML).join("");
   $("#flash").innerHTML = `<b>عروض<br>اليوم</b><span>${maxD ? `خصم لحد <em class="latin">${maxD}%</em>` : "عروض حصرية <em>كل أسبوع</em>"}</span><i>🎁</i><span class="go">تسوّقي العرض ←</span>`;
   promoTick();
 
@@ -431,7 +444,7 @@ function paint() {
 // welcome ad on first open (once per visit), set from the admin settings
 function splash() {
   let seen = false; try { seen = sessionStorage.getItem("tolay-splash") === "1"; sessionStorage.setItem("tolay-splash", "1"); } catch {}
-  if (S.splash_on === "0" || seen || location.hash.length > 2) return;
+  if (S.splash_on === "0" || seen || location.hash.length > 2 || isTrader()) return;  // the pop-up is the retail offer
   const pct = +S.splash_pct || 0;
   $("#splashBody").innerHTML = `<div class="sp-top"><div class="eyebrow">الافتتاح الكبير ✦</div><h2>${esc(S.splash_title || "أهلاً فيكي بإطلاق موقعنا الجديد 🎉")}</h2>
       ${pct ? `<div class="sp-pct"><b class="latin">${pct}%</b><span>خصم على طلبك${S.splash_code ? " بالكود" : ""}</span></div>` : ""}</div>
@@ -531,11 +544,11 @@ function render() {
   const r = TS.search(q, p => has(p.pr) ? unit(p) : NaN), rank = new Map(BEST.map((p, i) => [p.id, i + 1]));
   $("#didyou").innerHTML = r.fixed ? `قصدك: <b class="latin">${esc(r.fixed)}</b>؟ هاي النتائج إلها` : "";
   if (r.code && q !== lastCode) { lastCode = q; openProduct(r.code.id); }
-  const list = r.list.filter(p => (!onlyNew || p.isNew) && (!cat || p.cat === cat) && (!grp || GROUPS[grp].includes(p.cat)) && (!brand || p.b === brand) && (!fd || +p.disc > 0) && (!onlyOut || anyOut(p)) && (!fs || !soldOut(p)) && (!pmin || pv(p) >= pmin) && (!pmax || pv(p) <= pmax));
+  const list = r.list.filter(p => (!onlyNew || p.isNew) && (!cat || p.cat === cat) && (!grp || GROUPS[grp].includes(p.cat)) && (!brand || p.b === brand) && (!fd || effPct(p) > 0) && (!onlyOut || anyOut(p)) && (!fs || !soldOut(p)) && (!pmin || pv(p) >= pmin) && (!pmax || pv(p) <= pmax));
   if (so === "best") list.sort((a, b) => (rank.get(a.id) || 999) - (rank.get(b.id) || 999));
-  else if (so === "low") list.sort((a, b) => pv(a) - pv(b)); else if (so === "high") list.sort((a, b) => (has(b.pr) ? unit(b) : -1) - (has(a.pr) ? unit(a) : -1)); else if (so === "new") list.sort((a, b) => b.isNew - a.isNew || b.id - a.id); else if (so === "disc") list.sort((a, b) => (+b.disc || 0) - (+a.disc || 0));
+  else if (so === "low") list.sort((a, b) => pv(a) - pv(b)); else if (so === "high") list.sort((a, b) => (has(b.pr) ? unit(b) : -1) - (has(a.pr) ? unit(a) : -1)); else if (so === "new") list.sort((a, b) => b.isNew - a.isNew || b.id - a.id); else if (so === "disc" || (onlyDisc && !so)) list.sort((a, b) => effPct(b) - effPct(a));
   $("#resultN").textContent = `${list.length} منتج`;
-  $("#shopTitle").textContent = brand || cat || grp || (onlyOut ? "خلص من عنا ⛔" : onlyDisc ? ((m => m ? `SALE UP TO ${m}% 🔥` : "العروض 🔥")(Math.max(0, ...ALL.map(p => +p.disc || 0)))) : onlyNew ? "وصل حديثاً" : "كل المنتجات");
+  $("#shopTitle").textContent = brand || cat || grp || (onlyOut ? "خلص من عنا ⛔" : onlyDisc ? ((m => m ? `HOT SALE 🔥 حتى ${m}%` : "HOT SALE 🔥")(Math.max(0, ...ALL.map(effPct)))) : onlyNew ? "وصل حديثاً" : "كل المنتجات");
   $("#brand").value = brand;
   $("#grid").innerHTML = list.length ? list.map(cardHTML).join("") : `<div class="empty">${onlyOut ? "كل شي متوفر هلأ 💗" : onlyDisc ? "ما في عروض هلأ، تابعينا قريباً 💗" : "ما في نتائج، جرّبي كلمة تانية أو شيلي الفلاتر."}</div>`;
   document.querySelectorAll("#chips .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === cat));
@@ -566,12 +579,12 @@ function wishView() {
   $("#wgrid").innerHTML = l.length ? l.map(cardHTML).join("") : `<div class="empty"><p>لسا ما ضفتي ولا منتج للمفضلة.</p><a class="btn" href="#/shop">تصفّحي المنتجات</a></div>`;
 }
 
-const TABS = { home: "home", brands: "brands", cats: "cats", shop: "cats", cart: "cart", quick: "cart", account: "account", wish: "account", arcade: "arcade", club: "club", box: "club", surprise: "club", about: "account", policy: "account", track: "account", beauty: "account", sephora: "account", invite: "account" };
+const TABS = { home: "home", brands: "brands", cats: "cats", shop: "cats", cart: "cart", quick: "cart", account: "account", wish: "account", arcade: "arcade", club: "club", box: "club", surprise: "club", about: "account", policy: "account", track: "account", beauty: "account", sephora: "account", invite: "account", levels: "account" };
 function route() {
   const [, pg = "", arg = ""] = location.hash.split("/"), a = decodeURIComponent(arg);
-  const page = { "": "home", brands: "brands", cats: "cats", shop: "shop", new: "shop", brand: "shop", offers: "shop", out: "shop", g: "shop", wishlist: "wish", cart: "cart", quick: "quick", account: "account", arcade: "arcade", club: "club", box: "box", surprise: "surprise", about: "about", policy: "policy", track: "track", beauty: "beauty", help: "help", sephora: "sephora", w: "invite" }[pg] || "home";
+  const page = { "": "home", brands: "brands", cats: "cats", shop: "shop", new: "shop", brand: "shop", offers: "shop", out: "shop", g: "shop", wishlist: "wish", cart: "cart", quick: "quick", account: "account", arcade: "arcade", club: "club", box: "box", surprise: "surprise", about: "about", policy: "policy", track: "track", beauty: "beauty", help: "help", sephora: "sephora", w: "invite", levels: "levels" }[pg] || "home";
   cat = pg === "shop" ? a : ""; brand = pg === "brand" ? a : ""; onlyNew = pg === "new"; onlyDisc = pg === "offers"; onlyOut = pg === "out"; grp = pg === "g" && GROUPS[a] ? a : "";
-  ["home", "brands", "cats", "shop", "wish", "cart", "quick", "account", "arcade", "club", "box", "surprise", "about", "policy", "track", "beauty", "help", "sephora", "invite"].forEach(p => $("#pg-" + p).hidden = p !== page);
+  ["home", "brands", "cats", "shop", "wish", "cart", "quick", "account", "arcade", "club", "box", "surprise", "about", "policy", "track", "beauty", "help", "sephora", "invite", "levels"].forEach(p => $("#pg-" + p).hidden = p !== page);
   document.querySelectorAll("[data-tab]").forEach(t => t.toggleAttribute("aria-current", t.dataset.tab === (onlyNew ? "new" : TABS[page])));
   if (page === "shop") render();
   else if (page === "brands") brandsView();
@@ -587,6 +600,7 @@ function route() {
   else if (page === "policy") policyView();
   else if (page === "sephora") sephoraView();
   else if (page === "invite") inviteView(a);
+  else if (page === "levels") levelsView();
   else if (page === "surprise" && !SP.length) surprise();
   window.scrollTo(0, 0);
   if (pg === "p" && byId[a]) { history.replaceState(null, "", "#/"); openProduct(+a); }  // shared product link
@@ -750,7 +764,10 @@ $("#send").addEventListener("click", async e => {
   if (error) toast("ما قدرنا نحفظ الطلب بالموقع، بس رح ينبعت عالواتساب ومنأكدلك هناك", 6000);
   const url = waLink(no);  // even if saving failed, the order still reaches WhatsApp
   if (win) win.location.href = url; else location.href = url;
-  if (no) { cart = []; CP = {}; $("#cCode").value = ""; save(); drawCart(); toast(`انحفظ طلبك رقم #${no} ✓`); }
+  if (no) { cart = []; CP = {}; $("#cCode").value = ""; save(); drawCart(); toast(`انحفظ طلبك رقم #${no} ✓`);
+    $("#okdBody").innerHTML = `<h2>انحفظ طلبك رقم #${no} ✓</h2><p>رح نتواصل معك على <b>الواتساب</b> لنأكدلك الطلب وتوفّر الدرجة.</p>
+      <p class="note"><b>ⓘ مهم</b>حجز الدرجة بيصير من خلال تأكيدك السريع على الواتساب، وهيك منضمنلك حقك.</p><button class="btn" type="button" data-close>تمام</button>`;
+    $("#okd").showModal(); }
 });
 
 // product dialog
@@ -821,12 +838,15 @@ function openProduct(id) {
       <div class="eyebrow latin">${esc(p.b)}</div>
       <h3>${esc(p.n)}</h3>
       <div class="meta">${esc(p.cat)}${p.z ? " · " + esc(p.z) : ""}${FIN[p.fin] ? `<span class="fin latin">${FIN[p.fin]}</span>` : ""}</div>
-      ${starsHTML(p.id, true)}${priceHTML(p)}${wsShown(p) ? wsWidget(p) : ""}
-      <div class="note"><b>ⓘ ملاحظة مهمة</b>لا يمكن استرجاع أو استبدال المنتج بعد الشراء.<br>الدفع عند الاستلام، وبتقدري تفحصي طلبك قدام الشوفير. <a href="#/policy" data-close>السياسة كاملة</a></div>
-      ${descHTML(p)}${useHTML(p)}
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:auto">
+      ${starsHTML(p.id, true)}${priceHTML(p)}
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0">
         <div class="qty"><button type="button" data-pq="-1" aria-label="أقل">−</button><span id="pq">${mq}</span><button type="button" data-pq="1" aria-label="أكثر">+</button></div>
         <button class="btn" type="button" id="pdAdd">أضيفي للسلة</button><span class="stk" id="stk"></span><span id="notifyW" hidden style="display:inline-flex;gap:6px;align-items:center"><input id="notifyQ" type="number" min="1" max="999" value="1" inputmode="numeric" style="width:58px" aria-label="الكمية اللي بدك تحجزيها"><button class="btn ghost" type="button" id="notify">🔔 احجزيلي لما يتوفر</button></span><a class="btn ghost" id="askP" href="#/help">💬 اسألي عنه</a>
+      </div>
+      ${wsShown(p) ? wsWidget(p) : ""}
+      <div class="note"><b>ⓘ ملاحظة مهمة</b>لا يمكن استرجاع أو استبدال المنتج بعد الشراء.<br>الدفع عند الاستلام، وبتقدري تفحصي طلبك قدام الشوفير. <a href="#/policy" data-close>السياسة كاملة</a></div>
+      ${descHTML(p)}${useHTML(p)}
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:auto">
         <button class="btn ghost" type="button" data-share="${p.id}" aria-label="شاركي المنتج">شاركي 🔗</button>
       </div>
       ${lookHTML(p)}<div class="revs" id="revs"></div>${similarHTML(p)}
@@ -1163,23 +1183,59 @@ async function tierCard() {
     <div class="bar"><i style="width:${pct}%"></i></div>
     <p>مشترياتك هالشهر: ${money(cur)}. ${nx ? `باقيلك ${money(nx[1] - cur)} لتوصلي لمستوى <b class="latin">${nx[0]}</b> الشهر الجاي.` : `وصلتِ لأعلى مستوى <b class="latin">${top[0]}</b> 👑`}</p>
     ${kind === "wholesale" ? `<p>المستوى بيعطيك امتيازات وأولوية بالخدمة.${+DISC.pct ? ` <b>خصمك هالشهر ${DISC.pct}% على الكاش</b>` : ""}</p>` : ""}
-    <small>المستوى بينحسب من الطلبات اللي تم تسليمها بالشهر اللي قبله.</small>`;
+    <small>المستوى بينحسب من الطلبات اللي تم تسليمها بالشهر اللي قبله. <a href="#/levels">شو مميزات كل مستوى؟</a></small>`;
+}
+// what each level gives (each level keeps everything below it); levels give perks, not discounts
+const LEVELS = {
+  wholesale: { Starter: ["أسعار الجملة على كل المنتجات", "طلب الجملة السريع وحفظ السلات وإعادة الطلب", "طلب مسبق من سيفورا بالدولار", "عرض الإطلاق: خصم على الفواتير الكبيرة"],
+    Silver: ["أولوية بتأكيد طلبك على الواتساب"], Gold: ["أولوية بتجهيز وشحن طلبك"],
+    Platinum: ["دخول القبو السري", "الدروبات المحدودة بتفتحلك قبل الكل بـ24 ساعة"],
+    "Diamond VIP": ["مسؤول حساب خاص إلك على الواتساب"], "Elite Partner": ["بتعرف بالبضاعة الجديدة قبل ما تنزل على الموقع", "عروض خاصة إلك"] },
+  retail: { Member: ["Tolay Coins على كل طلب بيتسلّم", "كرت كشط مع كل طلب بيتسلّم", "الألعاب اليومية: العجلة وسؤال اليوم"], Glow: ["هدية صغيرة مع أول طلب بالشهر"],
+    Premium: ["أولوية بتأكيد طلبك على الواتساب"], VIP: ["دخول القبو السري", "الدروبات المحدودة بتفتحلك قبل الكل بـ24 ساعة"] },
+};
+function levelsView() {
+  const kind = isTrader() ? "wholesale" : "retail", me = kind === "wholesale" ? TR?.tier : null;
+  $("#lvBody").innerHTML = `<div class="eyebrow">${kind === "wholesale" ? "مستويات الجملة" : "مستويات Tolay"}</div><h2>كل ما تشتري أكثر، بتطلع لمستوى أعلى 👑</h2>
+    <p class="hint">المستوى بينحسب كل شهر من الطلبات اللي تم تسليمها بالشهر اللي قبله، وكل مستوى إله كل مميزات اللي قبله.</p>
+    ${TIERS[kind].map(([n, min]) => `<div class="pcard" style="display:block;margin:10px 0${n === me ? ";outline:2px solid var(--pink)" : ""}">
+      <h3><span class="latin">${esc(n)}</span> <small class="meta">${min ? `من ${money(min)} بالشهر` : "أول ما تفتح حسابك"}</small>${n === me ? " · <b>مستواك</b>" : ""}</h3>
+      <ul class="howto">${(LEVELS[kind][n] || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}`;
 }
 
 // wholesale invite link (#/w/CODE): old wholesale customers sign up with the link's extra discount, opened after admin approval
 const INV = () => { try { return localStorage.getItem("tolay-invite") || ""; } catch { return ""; } };
+// a short 🎉 rain over the page (respects reduced motion)
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;font-size:${18 + Math.random() * 18 | 0}px">${["🎉", "🎊", "✨", "💗"][i % 4]}</i>`).join("");
+  document.body.append(box); setTimeout(() => box.remove(), 4200);
+}
 async function inviteView(code) {
   const b = $("#invBody"); code = String(code || "").trim().toUpperCase();
   const { data: pct } = code ? await db.rpc("invite_info", { p_code: code }) : { data: null };
   if (pct === null || pct === undefined) { b.innerHTML = `<h2>الرابط مش شغّال</h2><p class="hint">الرابط انتهى أو مش صحيح. تواصل معنا على واتساب.</p>`; return; }
   try { localStorage.setItem("tolay-invite", code); } catch {}
   const done = isTrader() && profile?.invite === code, wait = !done && profile?.invite === code;
-  b.innerHTML = `<div class="eyebrow">دعوة جملة خاصة</div><h2>أهلاً فيك من جديد 🤝</h2>
-    <p>هالرابط لزبائن الجملة القدامى بس. حسابك بينفتح جملة بعد موافقة الإدارة${+pct ? `، ومعه <b>خصم إضافي ${+pct}%</b> على أسعار الجملة` : ""}.</p>
+  const w = WSP();
+  b.innerHTML = `<div class="eyebrow">دعوة جملة خاصة</div><h2>مبروك! 🎉 إنت تاجر أصيل عنا</h2>
+    ${+pct ? `<div class="sp-pct"><b class="latin">${+pct}%</b><span>خصم على كل إشي، فوق أسعار الجملة</span></div>
+    <p class="hint">الخصم ساري لمدة <b>أسبوع واحد</b> من تفعيل حسابك، وبعدها منصير نمدّدلك إياه.</p>` : ""}
+    <h3>مميزات حساب الجملة</h3>
+    <ul class="howto"><li>💼 <b>أسعار الجملة</b> على كل المنتجات</li>${+pct ? `<li>🎁 <b>خصم إضافي ${+pct}%</b> لأنك من زبائننا القدامى</li>` : ""}
+      <li>🎉 <b>عرض الإطلاق</b>: خصم ${money(w.off)} على كل فاتورة من ${money(w.min)}</li>
+      <li>⚡ <b>طلب سريع</b>: كل الدرجات والكميات بصفحة وحدة، واحفظ سلتك وأعد الطلب بضغطة</li>
+      <li>💗 <b>خصم 5% دائم</b> على ماركة وحدة بتختارها، لما مشترياتك منها توصل 15,000 ₪</li>
+      <li>👑 <b>مستويات جملة</b> كل شهر بمميزات أكثر كل ما طلعت</li>
+      <li>🇺🇸 <b>طلب مسبق من سيفورا</b> بسعر سيفورا بالدولار</li>
+      <li>💵 <b>الدفع عند الاستلام</b> وبتفحص البضاعة قدام الشوفير</li></ul>
+    <p class="hint">حسابك بيتفعّل بعد موافقة الإدارة، وبنبلّغك على الواتساب.</p>
     ${done ? `<p><b>مفعّل ✓</b></p><a class="btn" href="#/quick">ابدأ طلب جملة</a>`
       : wait ? `<p><b>طلبك وصلنا ⏳</b> رح نراجعه ونفعّل حسابك بأقرب وقت.</p>`
       : profile ? `<button class="btn" type="button" id="invClaim">فعّل حساب الجملة</button>`
       : `<button class="btn" type="button" id="invNew">افتح حساب جملة</button> <button class="chip" type="button" id="invLogin">عندي حساب، بدي أدخل</button>`}`;
+  confetti();
   $("#invNew")?.addEventListener("click", () => { location.hash = "#/account"; setTimeout(() => acctView("signup"), 50); });
   $("#invLogin")?.addEventListener("click", () => { location.hash = "#/account"; setTimeout(() => acctView("login"), 50); });
   $("#invClaim")?.addEventListener("click", async () => {
@@ -1210,7 +1266,31 @@ function sephoraView() {
       <label>الهاتف<input id="sephPhone" type="tel" dir="ltr" value="${esc(profile.phone || "")}"></label>
       <label>ملاحظات<input id="sephNote"></label>
       <button class="btn" type="button" id="sephGo">أرسل الطلب المسبق</button>
-    </div>`;
+    </div>
+    <form class="pcard" id="sephReq" style="display:block;margin:12px 0">
+      <h3>ما لقيت المنتج؟ 🔎</h3><p class="hint">اكتب اسم المنتج من سيفورا وحط صورته، ومنرد عليك بالسعر.</p>
+      <label>اسم المنتج والدرجة<input name="pn" required minlength="2" maxlength="300" placeholder="مثلاً: Rare Beauty Soft Pinch Blush · Hope"></label>
+      <label>الكمية<input name="pq" type="number" min="1" max="999" value="1" inputmode="numeric" dir="ltr"></label>
+      <label>رابط المنتج (اختياري)<input name="pl" type="url" dir="ltr" placeholder="https://www.sephora.com/..."></label>
+      <label class="ph">📷 صورة المنتج<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      <button class="btn ghost" type="submit">أرسل الطلب</button>
+    </form>`;
+  // a product that is not in the list goes to the support inbox (admin "الدعم والمهام") with its photo
+  $("#sephReq").addEventListener("submit", async e => {
+    e.preventDefault(); const f = e.target, bt = f.querySelector("button[type=submit]"); if (bt.disabled) return; bt.disabled = true;
+    let image_url = null; const file = f.photo.files[0];
+    if (file) {
+      if (file.size > 5e6) { toast("الصورة كبيرة، اختار صورة أصغر من 5MB"); bt.disabled = false; return; }
+      const path = `${profile.id}/seph-${Date.now()}.${(file.type.split("/")[1] || "jpg").replace("jpeg", "jpg")}`;
+      const up = await db.storage.from("help").upload(path, file, { contentType: file.type });
+      if (!up.error) image_url = db.storage.from("help").getPublicUrl(path).data.publicUrl;
+    }
+    const body = `[طلب سيفورا] ${f.pn.value.trim()} · الكمية ${Math.max(1, +f.pq.value || 1)}${f.pl.value.trim() ? " · " + f.pl.value.trim() : ""}`.slice(0, 2000);
+    const { error } = await db.from("tickets").insert({ kind: "other", name: (profile.full_name || profile.shop_name || "تاجر").slice(0, 100), phone: profile.phone || "", body, image_url });
+    bt.disabled = false;
+    if (error) { toast("ما انبعت، جرّب بعد شوي"); return; }
+    f.reset(); toast("وصلنا طلبك ✓ منرد عليك بالسعر بحسابك ← طلباتي");
+  });
   const sum = () => { const t = sephTotal(); $("#sephSum").textContent = `المجموع: ${usd(t)}${t < mn ? ` · باقيلك ${usd(mn - t)} للحد الأدنى` : " ✓"}`; $("#sephBar").style.width = Math.min(100, t * 100 / mn) + "%"; $("#sephGo").disabled = t < mn; };
   sum();
   $("#sephQ").addEventListener("change", e => { SEPH.q = e.target.value.trim(); sephoraView(); });
@@ -1249,22 +1329,19 @@ function addrCard() {
 }
 async function favCard() {
   const el = $("#favc"); if (!el || !profile || profile.role === "admin") return;
+  let head = "";
   if (isTrader()) {
-    const { data } = await db.rpc("my_trader"); TR = data || TR || {}; PERKS = new Set((TR.brands || []).filter(b => b.perk).map(b => b.brand));
-    const need = +TR.need || 15000, rows = (TR.brands || []).slice().sort((a, b) => b.perk - a.perk || b.spent - a.spent);
-    el.innerHTML = `<div class="eyebrow">حسابك التجاري</div>
-      <h3>${TR.class === "legacy" ? "تاجر قديم" : "تاجر"}${+TR.extra_pct ? ` · خصمك ${+TR.extra_pct}% على الفاتورة` : ""}</h3>
-      <p>مشترياتك هالشهر: <b>${money(+TR.month || 0)}</b> · مستواك: <b class="latin">${esc(TR.tier || "Starter")}</b></p>
-      <p>لما مشترياتك من أي ماركة توصل ${money(need)} بتاخد خصم 5% دائم عليها، ولأكثر من ماركة.</p>
-      ${rows.length ? `<div class="olist">${rows.map(b => `<div class="ord"><div class="oh"><b dir="ltr">${esc(b.brand)}</b><small>${b.perk ? "✓ امتياز 5% مفعّل" : `باقيلك ${money(Math.max(0, need - b.spent))}`}</small></div>
-        <div class="bar"><i style="width:${b.perk ? 100 : Math.min(100, Math.round(b.spent * 100 / need))}%"></i></div><small class="hint">اشتريت منها ${money(+b.spent || 0)}</small></div>`).join("")}</div>`
-        : `<small class="hint">لسا ما في طلبات مسلّمة. أول ما يوصلك طلب بتبين هون مشترياتك من كل ماركة.</small>`}`;
-    return;
+    const { data } = await db.rpc("my_trader"); TR = data || TR || {};
+    const x = xpOf(profile), until = profile.extra_until && new Date(profile.extra_until).toLocaleDateString("en-GB");
+    head = `<div class="eyebrow">حسابك التجاري</div>
+      <h3>${TR.class === "legacy" ? "تاجر قديم" : "تاجر"}${x ? ` · خصمك ${x}% على كل المنتجات` : ""}</h3>
+      ${x && until ? `<p>خصم الـ${x}% ساري لغاية <b dir="ltr">${until}</b>، وبعدها منمدّدلك إياه.</p>` : ""}
+      <p>مشترياتك هالشهر: <b>${money(+TR.month || 0)}</b> · مستواك: <b class="latin">${esc(TR.tier || "Starter")}</b> · <a href="#/levels">شو مميزات المستويات؟</a></p><hr>`;
   }
   const { data } = await db.rpc("my_fav"); FAV = data?.[0] || {};
   const need = +FAV.need || 3000, ws = need > 3000, sp = +FAV.spent || 0, pc = Math.min(100, Math.round(sp * 100 / need)), brands = [...new Set(ALL.map(p => p.b))].sort();
   const lock = FAV.changed_at && Date.parse(FAV.changed_at) + 30 * 864e5 > Date.now();
-  el.innerHTML = `<div class="eyebrow">ماركتك المفضلة 💗</div><h3>${FAV.brand ? esc(FAV.brand) : "اختاري ماركتك"}</h3>
+  el.innerHTML = head + `<div class="eyebrow">ماركتك المفضلة 💗</div><h3>${FAV.brand ? esc(FAV.brand) : "اختاري ماركتك"}</h3>
     <div class="bar"><i style="width:${pc}%"></i></div>
     <p>${FAV.unlocked ? `<b>مفعّل ✓</b> خصم 5% دائم على كل منتجات ${esc(FAV.brand || "ماركتك")}.` : ws ? `لما مشترياتك جملة من ${esc(FAV.brand || "ماركتك المفضلة")} توصل ${money(need)} بتاخد خصم 5% دائم عليها. وصلت لـ ${money(sp)}، باقيلك ${money(Math.max(0, need - sp))}.` : `لما مشترياتك توصل ${money(need)} بتاخدي خصم 5% دائم على ماركتك المفضلة. وصلتِ لـ ${money(sp)}، باقيلك ${money(Math.max(0, need - sp))}.`}</p>
     ${lock ? `<small>بتقدري تغيّري الماركة مرة كل 30 يوم.</small>` : `<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="favSel" aria-label="الماركة المفضلة"><option value="">اختاري ماركة</option>${brands.map(b => `<option${b === FAV.brand ? " selected" : ""}>${esc(b)}</option>`).join("")}</select><button class="btn" type="button" id="favSave">احفظي</button></div><small>بتقدري تغيّريها مرة كل 30 يوم.</small>`}`;
