@@ -23,7 +23,7 @@
 <body>
 <div class="pbar" id="pbar" hidden><span id="pbTxt">👑 عروض الإطلاق بتنتهي بعد</span><a class="cd" href="#/offers" data-pcd aria-label="الوقت الباقي للعرض"></a></div>
 <div class="mbar sbar"><span>🚚 توصيل مجاني للضفة والقدس فوق 200 ₪ لأصحاب الحسابات · الداخل 30 ₪ · الدفع عند الاستلام</span></div>
-<div class="wholesale-bar" id="wBar" hidden>وضع التاجر: أسعار الجملة ظاهرة لإلك · <a href="#/quick">⚡ طلب الجملة السريع</a></div>
+<div class="wholesale-bar" id="wBar" hidden><span id="wBarT">وضع التاجر: أسعار الجملة ظاهرة لإلك</span> · <a href="#/quick">⚡ طلب الجملة السريع</a></div>
 <header class="top"><div class="wrap">
   <a class="logo" href="#/" aria-label="Tolay Makeup"><b>TOLAY</b><small>MAKEUP</small></a>
   <label class="srch"><span data-ic="search"></span><input id="q" type="search" placeholder="ابحثي عن منتج أو براند…" aria-label="بحث" autocomplete="off"><button type="button" class="mic" data-mic="q" aria-label="ابحثي بالصوت" hidden>🎙️</button><button type="button" class="mic" data-imgsearch aria-label="ابحثي بصورة" title="ابحثي بصورة">📷</button><input type="file" id="imgPick" accept="image/*" hidden></label>
@@ -694,8 +694,8 @@ function addToCart(id, shade = "", qty = 1) {
 function drawCart() {
   cart = cart.filter(l => byId[l.id]);
   cart.forEach(l => l.qty = Math.max(l.qty, minQty(byId[l.id])));
-  $("#cartTitle").textContent = isTrader() ? "طلب جملة" : "سلة الطلب";
-  if (isTrader()) { const w = WSP(); $(".sbar span").textContent = w.on ? `🎉 عرض الإطلاق للجملة: خصم ${money(w.off)} على كل فاتورة من ${money(w.min)} · التوصيل للجملة مش مجاني` : "🚚 التوصيل للجملة: الضفة 20 · القدس 30 · الداخل 30 ₪"; $("#dinfoT").textContent = "طلبات الجملة: الضفة 20 · القدس 30 · الداخل 30 (التوصيل مش مجاني)"; }
+  $("#cartTitle").textContent = isTrader() ? "طلب جملة" : "سلة الطلب"; if (S.ws_mode_text) $("#wBarT").textContent = S.ws_mode_text;
+  if (isTrader()) { const w = WSP(); $(".sbar span").textContent = S.ws_bar_text ? S.ws_bar_text : w.on ? `🎉 عرض الإطلاق للجملة: خصم ${money(w.off)} على كل فاتورة من ${money(w.min)} · التوصيل للجملة مش مجاني` : "🚚 التوصيل للجملة: الضفة 20 · القدس 30 · الداخل 30 ₪"; $("#dinfoT").textContent = "طلبات الجملة: الضفة 20 · القدس 30 · الداخل 30 (التوصيل مش مجاني)"; }
   const cn = cart.reduce((a, l) => a + l.qty, 0);
   document.querySelectorAll(".cartN").forEach(e => { e.textContent = cn; e.hidden = !cn; });
   $("#lines").innerHTML = cart.length ? cart.map((l, i) => { const p = byId[l.id], u = unit(p); return `
