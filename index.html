@@ -766,7 +766,8 @@ $("#send").addEventListener("click", async e => {
   if (win) win.location.href = url; else location.href = url;
   if (no) { cart = []; CP = {}; $("#cCode").value = ""; save(); drawCart(); toast(`انحفظ طلبك رقم #${no} ✓`);
     $("#okdBody").innerHTML = `<h2>انحفظ طلبك رقم #${no} ✓</h2><p>رح نتواصل معك على <b>الواتساب</b> لنأكدلك الطلب وتوفّر الدرجة.</p>
-      <p class="note"><b>ⓘ مهم</b>حجز الدرجة بيصير من خلال تأكيدك السريع على الواتساب، وهيك منضمنلك حقك.</p><button class="btn" type="button" data-close>تمام</button>`;
+      <p class="note"><b>ⓘ مهم</b>حجز الدرجة بيصير من خلال تأكيدك السريع على الواتساب، وهيك منضمنلك حقك.</p><button class="btn" type="button" data-close>تمام</button> <a class="btn ghost" href="#/track" data-close>📦 تتبعي طلبك</a>`;
+    $("#tNo").value = no; $("#tPh").value = $("#cPhone").value; $("#tOut").innerHTML = "";
     $("#okd").showModal(); }
 });
 
