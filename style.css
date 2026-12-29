@@ -130,6 +130,7 @@ dialog::backdrop{background:rgba(42,15,31,.45);backdrop-filter:blur(4px)}
 .shades .chip{color:var(--ivory)}
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px}
 .qty button{background:none;border:0;width:36px;height:36px;font-size:18px}
+.qty button:disabled{opacity:.3;cursor:not-allowed}
 .qty span{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
 .x{position:absolute;top:12px;inset-inline-end:12px;background:var(--ink);border:1px solid var(--line);border-radius:999px;width:38px;height:38px;font-size:18px;z-index:2}
 @media (max-width:700px){.pd{grid-template-columns:1fr}.pd .ph{aspect-ratio:1;min-height:0}}

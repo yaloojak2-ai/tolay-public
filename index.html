@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://yaloojak2-ai.github.io/tolay-public/img/og.jpg?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Rubik:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1798300000">
+<link rel="stylesheet" href="style.css?v=1798400000">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}body.trader a[href="#/arcade"],body.trader .qbanner.arc:not(.club){display:none!important}</style>
 <script src="i18n.js?v=1793894897"></script>
 </head>
@@ -686,14 +686,19 @@ function shipView() {
 }
 $("#cZone").addEventListener("change", shipView);
 $("#cPay").addEventListener("change", () => drawCart());
+// most pieces of one product+shade the cart may hold: tracked stock, untracked = no limit (place_order checks the same)
+const capOf = (id, shade = "") => byId[id] ? stockOf(byId[id], shade) ?? Infinity : Infinity;
+const inCart = (id, shade = "") => cart.find(l => l.id === id && l.shade === shade)?.qty || 0;
 function addToCart(id, shade = "", qty = 1) {
-  const l = cart.find(l => l.id === id && l.shade === shade);
-  l ? l.qty += qty : cart.push({ id, shade, qty });
-  save(); drawCart(); toast("انضافت للسلة ✓");
+  const l = cart.find(l => l.id === id && l.shade === shade), ok = Math.min(qty, capOf(id, shade) - (l?.qty || 0));
+  if (ok <= 0) { toast(capOf(id, shade) === 0 ? "نفذ من المخزون" : "كل الكمية المتوفرة صارت بالسلة"); return; }
+  l ? l.qty += ok : cart.push({ id, shade, qty: ok });
+  save(); drawCart(); toast(ok < qty ? (isTrader() ? `انضاف ${ok} بس، هاد كل المتوفر` : "انضافت الكمية المتوفرة بس") : "انضافت للسلة ✓");
 }
 function drawCart() {
   cart = cart.filter(l => byId[l.id]);
-  cart.forEach(l => l.qty = Math.max(l.qty, minQty(byId[l.id])));
+  cart.forEach(l => l.qty = Math.min(Math.max(l.qty, minQty(byId[l.id])), capOf(l.id, l.shade)));
+  cart = cart.filter(l => l.qty > 0);  // stock ran out since it was added
   $("#cartTitle").textContent = isTrader() ? "طلب جملة" : "سلة الطلب"; if (S.ws_mode_text) $("#wBarT").textContent = S.ws_mode_text;
   if (isTrader()) { const w = WSP(); $(".sbar span").textContent = S.ws_bar_text ? S.ws_bar_text : w.on ? `🎉 عرض الإطلاق للجملة: خصم ${money(w.off)} على كل فاتورة من ${money(w.min)} · التوصيل للجملة مش مجاني` : "🚚 التوصيل للجملة: الضفة 20 · القدس 30 · الداخل 30 ₪"; $("#dinfoT").textContent = "طلبات الجملة: الضفة 20 · القدس 30 · الداخل 30 (التوصيل مش مجاني)"; }
   const cn = cart.reduce((a, l) => a + l.qty, 0);
@@ -701,7 +706,7 @@ function drawCart() {
   $("#lines").innerHTML = cart.length ? cart.map((l, i) => { const p = byId[l.id], u = unit(p); return `
     <div class="line"><img src="${esc(p.img)}" alt="">
       <div class="t">${esc(p.n)}<small>${esc(p.b)}${l.shade ? " · " + esc(l.shade) : ""}${u !== null ? " · " + money(u) : ""}</small><button class="rm" type="button" data-rm="${i}">إزالة</button></div>
-      <div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="أقل">−</button><span>${l.qty}</span><button type="button" data-q="${i}" data-d="1" aria-label="أكثر">+</button></div>
+      <div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="أقل">−</button><span>${l.qty}</span><button type="button" data-q="${i}" data-d="1" aria-label="أكثر"${l.qty >= capOf(l.id, l.shade) ? " disabled" : ""}>+</button></div>
     </div>`; }).join("") : `<div class="empty">السلة فاضية. ضيفي منتجاتك المفضلة من المتجر.</div>`;
   const priced = cart.filter(l => unit(byId[l.id]) !== null);
   $("#payL").hidden = !isTrader();
@@ -1642,7 +1647,7 @@ document.addEventListener("click", async e => {
   }
   else if (d.qa) { qa[d.qa] = d.v; qi++; quizView(); }
   else if (d.qopen) { $("#quiz").close(); openProduct(+d.qopen); [...document.querySelectorAll("#pdBody .sw")].find(b => b.dataset.shade === d.qshade)?.click(); }
-  else if (d.pq) { pdState.qty = Math.max(minQty(byId[pdState.id]), pdState.qty + +d.pq); $("#pq").textContent = pdState.qty; }
+  else if (d.pq) { const room = capOf(pdState.id, pdState.shade) - inCart(pdState.id, pdState.shade); if (+d.pq > 0 && pdState.qty >= room) { toast(room > 0 ? (isTrader() ? `المتوفر ${room} بس` : "ما في أكثر من هيك بالمخزون") : "كل المتوفر صار بالسلة"); return; } pdState.qty = Math.max(minQty(byId[pdState.id]), pdState.qty + +d.pq); $("#pq").textContent = pdState.qty; }
   else if (d.pdback !== undefined) history.back();
   else if (d.gologin !== undefined) { $("#pd").close(); location.hash = "#/account"; setTimeout(() => acctView("login"), 50); }
   else if (d.pick) showPick(d.pick);
@@ -1661,7 +1666,7 @@ document.addEventListener("click", async e => {
   else if (d.mic !== undefined) listen(t.dataset.mic || "q");
   else if (t.id === "pdAdd") { addToCart(pdState.id, pdState.shade, pdState.qty); $("#pd").close(); }
   else if (d.rm !== undefined) { cart.splice(+d.rm, 1); save(); drawCart(); }
-  else if (d.q !== undefined) { const l = cart[+d.q]; l.qty += +d.d; if (l.qty < minQty(byId[l.id])) cart.splice(+d.q, 1); save(); drawCart(); }
+  else if (d.q !== undefined) { const l = cart[+d.q]; if (+d.d > 0 && l.qty >= capOf(l.id, l.shade)) { toast("ما في أكثر من هيك بالمخزون"); return; } l.qty += +d.d; if (l.qty < minQty(byId[l.id])) cart.splice(+d.q, 1); save(); drawCart(); }
   else if (d.mode !== undefined) acctView(d.mode || undefined);
   else if (t.id === "logout") { await db.auth.signOut(); location.reload(); }
   else if (d.close !== undefined) t.closest("dialog").close();
